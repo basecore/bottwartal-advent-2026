@@ -1,2 +1,1 @@
-let fsOn=false,locked=false,entered=false;
-function applyRot(){document.body.classList.toggle('rot',fsOn&&!locked&&matchMedia('(orientation:portrait)').matches)}
+async function setFull(on){fsOn=on;$('scroll').classList.toggle('full',on);document.body.style.overflow=on?'hidden':''}
