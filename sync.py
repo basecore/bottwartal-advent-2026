@@ -20,28 +20,24 @@ def parse(html,today):
     recognized=False
     for table in soup.find_all('table'):
         rows=[[c.get_text(' ',strip=True) for c in tr.find_all(['td','th'],recursive=False)] for tr in table.find_all('tr') if tr.find_parent('table') is table]
-        if not any(len(r)>=3 and 'datum' in r[0].lower() and 'gewinn' in r[1].lower() and 'preis' in r[2].lower() for r in rows):
+        if not any(len(r)>=3 and 'datum' in r[0].lower() and 'nummer' in r[1].lower() and ('gewinn' in r[2].lower() or 'preis' in r[2].lower()) for r in rows):
             continue
         recognized=True
-        last=None
         for r in rows:
-            if len(r)==4 and re.fullmatch(r'\d{1,2}\.\d{1,2}\.20\d{2}',r[0]):
-                last=datetime.strptime(r[0],'%d.%m.%Y').date().isoformat()
-            elif len(r)==4 and r[0]:
-                last=None
-            if not last or not last.startswith('2026-12-') or last>'2026-12-24' or last>today:
+            if len(r)!=4 or not re.fullmatch(r'\d{1,2}\.\d{1,2}\.20\d{2}',r[0]):
                 continue
-            if len(r)!=4 or not re.fullmatch(r'\d{1,4}',r[1]) or not 1<=int(r[1])<=6000 or not r[2]:
-                raise ValueError(f'Ungültige Gewinnzeile für {last}')
-            n=int(r[1])
-            items=days.setdefault(last,{})
-            row={'n':n,'prize':r[2],'value':r[3]}
-            if n in items and items[n]!=row:
-                raise ValueError(f'Widersprüchliche Gewinnzeilen für {last}')
-            items[n]=row
+            d=datetime.strptime(r[0],'%d.%m.%Y').date().isoformat()
+            if not d.startswith('2026-12-') or d>'2026-12-24' or d>today:
+                continue
+            if not re.fullmatch(r'\d{1,4}',r[1]) or not 1<=int(r[1])<=6000 or not r[2]:
+                raise ValueError(f'Ungültige Gewinnzeile für {d}')
+            row={'n':int(r[1]),'prize':r[2],'value':r[3]}
+            items=days.setdefault(d,[])
+            if row not in items:
+                items.append(row)
     if not recognized:
         raise ValueError('Keine bekannte Gewinnzahlentabelle gefunden')
-    return {d:sorted(rows.values(),key=lambda x:x['n']) for d,rows in sorted(days.items())}
+    return {d:sorted(rows,key=lambda x:(x['n'],x['prize'])) for d,rows in sorted(days.items())}
 
 def icons():
     for size in (192,512):
