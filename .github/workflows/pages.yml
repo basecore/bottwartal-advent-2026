@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: '7,27,47 * * 1-24 12 *'
+    - cron: '7,27,47 * 1-24 12 *'
 permissions:
   contents: read
   pages: write
@@ -27,6 +27,9 @@ jobs:
       - uses: actions/configure-pages@v5
       - run: python -m pip install beautifulsoup4==4.13.4 Pillow==12.2.0
       - run: python sync.py
+      - name: Hintergrundbild übernehmen
+        run: |
+          if [ -f image.jpg ]; then cp image.jpg app/bg.jpg; fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app
