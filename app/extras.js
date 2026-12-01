@@ -1,1 +1,4 @@
-async function setFull(on){fsOn=on;$('scroll').classList.toggle('full',on);document.body.style.overflow=on?'hidden':''}
+async function setFull(on){
+fsOn=on;
+try{await document.documentElement.requestFullscreen();entered=!!document.fullscreenElement}catch(e){entered=false}
+}
