@@ -1,6 +1,15 @@
 # Bottwartaler Advent 2026
-Inoffizielle installierbare Web-App für die Adventskalender-Tombola des Lions Club Bottwartal. Keine Verbindung zum Veranstalter.
 
-Unter **Settings → Pages → Build and deployment → Source** einmal **GitHub Actions** wählen. Dann unter **Actions → Advent aktualisieren und veröffentlichen → Run workflow** den ersten Lauf starten. Die geplanten Abfragen laufen im Dezember bis einschließlich 24.12. dreimal pro Stunde (UTC). Zeitpläne und Veröffentlichungen können sich verzögern.
+**App:** https://basecore.github.io/bottwartal-advent-2026/
 
-Losnummern werden im Browser gespeichert und sind nicht Bestandteil des öffentlichen Repositories. Eine einmalige Voreinstellung ist über `#lose=1234,2345` möglich; der Fragmentteil wird nach dem Einlesen aus der Adresszeile entfernt. Das Ergebnis-JSON enthält nur die öffentlich beim Lions Club gefundenen Gewinnlose von 2026. Maßgeblich ist die Originalquelle: https://bottwartal.lions.de/gewinnzahlen
+Inoffizielle installierbare Web-App für die Adventskalender-Tombola des Lions Club Bottwartal. Keine Verbindung zum Veranstalter. Maßgeblich ist die Originalquelle: https://bottwartal.lions.de/gewinnzahlen
+
+## Einrichtung
+Unter **Settings → Pages → Build and deployment → Source** einmal **GitHub Actions** wählen. Danach unter **Actions → Advent aktualisieren und veröffentlichen → Run workflow** den ersten Lauf starten. Geplante Abfragen laufen im Dezember bis 24.12. dreimal pro Stunde (UTC) und können sich verzögern.
+
+## Funktionen
+- Lose mit Namen verknüpfen (vorbelegt: 4231, 4233, 4238), Eingabe im Browser gespeichert und nicht im Repository.
+- Täglicher Status pro Los: gewonnen / nicht gewonnen / noch nicht veröffentlicht.
+- Alle Gewinne des gewählten Tages.
+- Eigenes Hintergrundfoto: Bild als `app/bg.jpg` ins Repository legen (idealerweise unter 300 KB, Querformat oder Hochformat zugeschnitten).
+- Voreinstellung per Link: `…/#lose=1234,2345`.
