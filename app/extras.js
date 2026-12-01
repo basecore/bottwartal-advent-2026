@@ -1,4 +1,4 @@
-async function setFull(on){
-fsOn=on;
-try{await document.documentElement.requestFullscreen();entered=!!document.fullscreenElement}catch(e){entered=false}
-}
+$('full').onclick=()=>setFull(true);
+$('exit').onclick=()=>setFull(false);
+addEventListener('resize',applyRot);
+matchMedia('(orientation:portrait)').addEventListener('change',applyRot);
