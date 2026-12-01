@@ -30,6 +30,16 @@ jobs:
       - name: Hintergrundbild übernehmen
         run: |
           if [ -f image.jpg ]; then cp image.jpg app/bg.jpg; fi
+      - name: Version schreiben
+        run: |
+          python - <<'EOF'
+          import json, os, datetime
+          sha = os.environ['GITHUB_SHA'][:7]
+          now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+          v = json.dumps({'sha': sha, 'built': now})
+          open('app/version.json', 'w').write(v)
+          open('app/version.js', 'w').write('const APP_VERSION=' + v + ';')
+          EOF
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app
