@@ -1,7 +1,7 @@
 (() => {
   const supported = 'Notification' in window && 'serviceWorker' in navigator && 'caches' in window;
   const css = document.createElement('style');
-  css.textContent = '.pushbox label{display:block;margin:8px 0}.pushbox select,.pushbox button{font-size:1rem;padding:10px 14px;margin:6px 6px 0 0}.pushbox .pstat{margin-top:10px}';
+  css.textContent = '.pushbox label{display:flex;align-items:center;gap:12px;margin:10px 0}.pushbox input[type=checkbox]{flex:none;width:24px;height:24px;min-width:24px;margin:0;padding:0;accent-color:#ffda8b}.pushbox select,.pushbox button{font-size:1rem;padding:10px 14px;margin:6px 6px 0 0}.pushbox .pstat{margin-top:10px}';
   document.head.append(css);
   const box = el('section', null, 'pushbox');
   $('todaybox').after(box);
@@ -10,6 +10,8 @@
   let on = !!saved?.on, sig = '';
   const own = Number(ls.get('own-ticket'));
   const sel = new Set(saved?.lose?.length ? saved.lose : (tickets.some(t => t.n === own) ? [own] : tickets.map(t => t.n)));
+  if (saved && !saved.s42 && tickets.some(t => t.n === 4242)) sel.add(4242);
+  const persist = () => ls.set('notify', JSON.stringify({ on, lose: [...sel], when: state.when, s42: true }));
   const active = () => on && supported && Notification.permission === 'granted';
   const show = async (title, opts) => { const reg = await navigator.serviceWorker.ready; await reg.showNotification(title, opts); };
   const cfgNow = () => ({ lose: tickets.filter(t => sel.has(t.n)).map(t => ({ n: t.n, name: t.name })), when: state.when });
@@ -35,14 +37,14 @@
     await store(cfg);
     state.periodic = await registerPeriodic();
     on = true;
-    ls.set('notify', JSON.stringify({ on: true, lose: cfg.lose.map(l => l.n), when: cfg.when }));
+    persist();
     await adventEvening(show);
   }
   async function deactivate() {
     await store(null);
     try { const reg = await navigator.serviceWorker.ready; if ('periodicSync' in reg) await reg.periodicSync.unregister('advent-evening'); } catch {}
     on = false; state.periodic = false;
-    ls.set('notify', JSON.stringify({ on: false, lose: [...sel], when: state.when }));
+    persist();
   }
   function say(t) { const s = $('notify-status'); if (s) s.textContent = t; }
   function summary() {
@@ -64,7 +66,7 @@
       const l = el('label'), c = el('input');
       c.type = 'checkbox'; c.checked = sel.has(t.n);
       c.onchange = () => { c.checked ? sel.add(t.n) : sel.delete(t.n); };
-      l.append(c, document.createTextNode(' ' + pad(t.n) + (t.name ? ' · ' + t.name : '')));
+      l.append(c, el('span', pad(t.n) + (t.name ? ' · ' + t.name : '')));
       k.push(l);
     }
     const s = el('select');
@@ -109,6 +111,7 @@
   };
   draw();
   if (active()) {
+    persist();
     store(cfgNow()).catch(() => {});
     periodicTags().then(tags => { state.periodic = !!tags && tags.includes('advent-evening'); draw(); });
     adventEvening(show);
