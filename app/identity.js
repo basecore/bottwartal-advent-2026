@@ -1,17 +1,45 @@
-const DEF={4231:'Charlotte, Lisa und Sebi',4233:'Hannes',4238:'Friedel und Willi'};
-const persons=t=>String(t.name||'').split(',').flatMap(s=>s.split(' und ')).map(s=>s.trim()).filter(Boolean);
-const fmtList=a=>a.length>1?a.slice(0,-1).join(', ')+' und '+a[a.length-1]:(a[0]||'');
-const getMe=()=>ls.get('me')||'';
-const isMine=t=>{const m=getMe();return !!t&&!!m&&persons(t).includes(m)};
-{let ch=false;tickets.forEach(t=>{if(!t.name&&DEF[t.n]){t.name=DEF[t.n];ch=true}});if(ch)saveT()}
-{const css=document.createElement('style');css.textContent='.whoami{margin:8px 0;font-size:.95rem}.card h3{cursor:pointer}.idlg{position:fixed;inset:0;background:#000a;z-index:100;display:grid;place-items:end center}.isheet{background:#1c2757;color:#fff;border:1px solid #8fa3e0;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-width:520px;width:100%;box-sizing:border-box}.who button{display:block;width:100%;margin:6px 0;padding:12px;font-size:1rem}.who input{width:100%;box-sizing:border-box;padding:10px;margin:8px 0;font-size:1rem}';document.head.append(css)}
-function pickMe(t){const o=el('div',null,'idlg'),s=el('div',null,'isheet who');s.append(el('h2','Los '+pad(t.n)+': Wer bist du?'));persons(t).forEach(p=>{const b=el('button',p);b.type='button';b.onclick=()=>{ls.set('me',p);o.remove();render()};s.append(b)});
-const f=el('form'),inp=el('input'),ad=el('button','+ Neue Person hinzufügen');inp.placeholder='Name';inp.maxLength=20;ad.type='submit';
-f.onsubmit=e=>{e.preventDefault();const v=inp.value.trim();if(!v)return;const list=persons(t);if(!list.includes(v))list.push(v);const nm=fmtList(list);if(nm.length>30){toast('Zu viele Namen für dieses Los (max. 30 Zeichen).');return}t.name=nm;saveT();ls.set('me',v);o.remove();render()};
-f.append(inp,ad);s.append(f);const c=el('button','Abbrechen');c.type='button';c.onclick=()=>o.remove();s.append(c);o.onclick=e=>{if(e.target===o)o.remove()};o.append(s);document.body.append(o)}
-const _r2=render;render=function(){_r2();const me=getMe();let w=$('whoami');if(!w){w=el('p',null,'whoami');w.id='whoami';$('cards').before(w)}
-w.textContent=me?'Du bist: '+me+' · Tippe auf ein Los, um zu wechseln oder eine Person hinzuzufügen.':'👆 Tippe auf dein Los und wähle, wer du bist.';
-const cards=$('cards').children;tickets.forEach((t,i)=>{const h=cards[i]&&cards[i].querySelector('h3');if(!h)return;h.onclick=()=>pickMe(t);if(isMine(t))h.textContent='⭐ '+h.textContent});
-const b=$('banner');if(b.classList.contains('win')){const rows=(data?.days||{})[iso()]||[],w2=tickets.filter(t=>rows.some(r=>r.n===t.n));if(me){const mine=w2.filter(isMine);b.textContent=mine.length?'🎉 Du hast heute gewonnen: '+mine.map(label).join(', '):'🎉 Heute hat jemand aus der Familie gewonnen: '+w2.map(label).join(', ')}}else if(b.classList.contains('no'))b.textContent='Heute leider kein Gewinn für die Familie ('+tickets.length+' Lose).'};
-const _fm2=fillModal;fillModal=function(){_fm2();const big=document.querySelector('#sheet .big');if(!big)return;const me=getMe();if(big.classList.contains('win')){if(me){big.textContent=wins(modalDay).some(r=>isMine(tickets.find(t=>t.n===r.n)))?'🎉 Du hast gewonnen!':'🎉 Jemand aus der Familie hat gewonnen!'}else big.after(el('p','Tipp: Tippe auf der Startseite auf dein Los, um zu wählen, wer du bist.','pending'))}else if(big.classList.contains('no'))big.textContent='Leider kein Gewinn für die Familie heute.'};
-render();
+(() => {
+  const groups = {4231:'Charlotte, Lisa und Sebi',4233:'Hannes',4238:'Friedel und Willi'};
+  let changed = false;
+  for (const t of tickets) if (!t.name && groups[t.n]) { t.name = groups[t.n]; changed = true; }
+  if (changed) saveT();
+  const own = () => tickets.find(t => t.n === Number(ls.get('own-ticket')));
+  const groupLabel = t => pad(t.n) + ((groups[t.n] || t.name) ? ' · ' + (groups[t.n] || t.name) : '');
+  const baseRender = render;
+  render = function () {
+    baseRender();
+    const selected = own(), cards = $('cards');
+    let hint = $('own-ticket-hint');
+    if (!hint) { hint = el('p'); hint.id = 'own-ticket-hint'; cards.before(hint); }
+    hint.textContent = selected ? 'Dein Los: ' + groupLabel(selected) + '. Zum Wechseln ein anderes Los antippen.' : 'Welches Los gehört dir? Tippe auf deine Losnummer oder Gruppe.';
+    tickets.forEach((t, i) => {
+      const heading = cards.children[i]?.querySelector('h3');
+      if (!heading) return;
+      const active = selected?.n === t.n;
+      const button = el('button', groupLabel(t));
+      button.type = 'button';
+      button.id = 'choose-ticket-' + t.n;
+      button.setAttribute('aria-pressed', String(active));
+      if (active) button.append(el('small', ' · Dein Los'));
+      button.onclick = () => { ls.set('own-ticket', String(t.n)); render(); $(button.id)?.focus(); };
+      heading.replaceChildren(button);
+    });
+    const banner = $('banner');
+    if (selected && opened.has(Number(iso().slice(-2))) && banner.classList.contains('win')) {
+      const winning = tickets.filter(t => (data?.days?.[iso()] || []).some(r => r.n === t.n));
+      if (winning.length) banner.textContent = (winning.some(t => t.n === selected.n) ? 'Dein Los hat heute gewonnen: ' : 'Heute hat ein anderes Familienlos gewonnen: ') + winning.map(groupLabel).join('; ');
+    }
+  };
+  const baseFill = fillModal;
+  fillModal = function () {
+    baseFill();
+    const title = document.querySelector('#sheet .big');
+    if (!title || !opened.has(modalDay)) return;
+    const selected = own();
+    if (title.classList.contains('win')) {
+      if (!selected) title.textContent = 'Ein Familienlos hat gewonnen!';
+      else title.textContent = wins(modalDay).some(r => r.n === selected.n) ? 'Dein Los hat gewonnen!' : 'Ein anderes Familienlos hat gewonnen!';
+    } else if (title.classList.contains('no')) title.textContent = 'Keines der eingetragenen Lose hat gewonnen.';
+  };
+  render();
+})();
