@@ -1,12 +1,15 @@
 (() => {
-  const groups = {4231:'Charlotte, Lisa und Sebi',4233:'Hannes',4238:'Friedel und Willi',4242:'Familie Louiz'};
+  const groups = {4231:'Charlotte, Lisa und Sebi',4233:'Hannes',4238:'Friedel und Willi',4242:'Familie Luiz'};
   let changed = false;
   if (!ls.get('seed-4242')) {
     if (!tickets.some(t => t.n === 4242)) tickets.push({ n: 4242, name: groups[4242] });
     ls.set('seed-4242', '1');
     changed = true;
   }
-  for (const t of tickets) if (!t.name && groups[t.n]) { t.name = groups[t.n]; changed = true; }
+  for (const t of tickets) {
+    if (t.name === 'Familie Louiz') { t.name = groups[4242]; changed = true; }
+    if (!t.name && groups[t.n]) { t.name = groups[t.n]; changed = true; }
+  }
   if (changed) saveT();
   const style = document.createElement('style');
   style.textContent = '.card.own-ticket{border:2px solid #ffda8b;box-shadow:0 0 0 2px #ffda8b66,0 0 18px 4px #ffda8bcc;animation:ownglow 2.4s ease-in-out infinite alternate}@keyframes ownglow{from{box-shadow:0 0 0 2px #ffda8b44,0 0 8px 2px #ffda8b88}to{box-shadow:0 0 0 2px #ffda8b88,0 0 22px 6px #ffda8bee}}@media (prefers-reduced-motion:reduce){.card.own-ticket{animation:none}}';
