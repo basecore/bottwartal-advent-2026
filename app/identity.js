@@ -3,6 +3,9 @@
   let changed = false;
   for (const t of tickets) if (!t.name && groups[t.n]) { t.name = groups[t.n]; changed = true; }
   if (changed) saveT();
+  const style = document.createElement('style');
+  style.textContent = '.card.own-ticket{border:2px solid #ffda8b;box-shadow:0 0 0 2px #ffda8b66,0 0 18px 4px #ffda8bcc;animation:ownglow 2.4s ease-in-out infinite alternate}@keyframes ownglow{from{box-shadow:0 0 0 2px #ffda8b44,0 0 8px 2px #ffda8b88}to{box-shadow:0 0 0 2px #ffda8b88,0 0 22px 6px #ffda8bee}}@media (prefers-reduced-motion:reduce){.card.own-ticket{animation:none}}';
+  document.head.append(style);
   const own = () => tickets.find(t => t.n === Number(ls.get('own-ticket')));
   const groupLabel = t => pad(t.n) + ((groups[t.n] || t.name) ? ' · ' + (groups[t.n] || t.name) : '');
   const baseRender = render;
@@ -13,9 +16,11 @@
     if (!hint) { hint = el('p'); hint.id = 'own-ticket-hint'; cards.before(hint); }
     hint.textContent = selected ? 'Dein Los: ' + groupLabel(selected) + '. Zum Wechseln ein anderes Los antippen.' : 'Welches Los gehört dir? Tippe auf deine Losnummer oder Gruppe.';
     tickets.forEach((t, i) => {
-      const heading = cards.children[i]?.querySelector('h3');
+      const card = cards.children[i];
+      const heading = card?.querySelector('h3');
       if (!heading) return;
       const active = selected?.n === t.n;
+      card.classList.toggle('own-ticket', active);
       const button = el('button', groupLabel(t));
       button.type = 'button';
       button.id = 'choose-ticket-' + t.n;
