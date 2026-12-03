@@ -16,6 +16,11 @@
   document.head.append(style);
   const own = () => tickets.find(t => t.n === Number(ls.get('own-ticket')));
   const groupLabel = t => pad(t.n) + ((groups[t.n] || t.name) ? ' · ' + (groups[t.n] || t.name) : '');
+  const noWinText = selected => {
+    const total = tickets.length, others = total - (selected ? 1 : 0);
+    if (selected) return others === 0 ? 'Heute leider kein Gewinn für dein Los.' : 'Heute leider kein Gewinn – weder für dein Los noch für ' + (others === 1 ? 'das andere eingetragene Los.' : 'die anderen ' + others + ' eingetragenen Lose.');
+    return 'Heute leider kein Gewinn für ' + (total === 1 ? 'das eingetragene Los.' : 'die ' + total + ' eingetragenen Lose.');
+  };
   const baseRender = render;
   render = function () {
     baseRender();
@@ -41,6 +46,8 @@
     if (selected && opened.has(Number(iso().slice(-2))) && banner.classList.contains('win')) {
       const winning = tickets.filter(t => (data?.days?.[iso()] || []).some(r => r.n === t.n));
       if (winning.length) banner.textContent = (winning.some(t => t.n === selected.n) ? 'Dein Los hat heute gewonnen: ' : 'Heute hat ein anderes Familienlos gewonnen: ') + winning.map(groupLabel).join('; ');
+    } else if (banner.classList.contains('no')) {
+      banner.textContent = noWinText(selected);
     }
   };
   const baseFill = fillModal;
