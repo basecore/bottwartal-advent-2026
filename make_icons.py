@@ -2,6 +2,13 @@ from PIL import Image, ImageDraw, ImageFilter, ImageChops
 import math, random
 
 B = 1024
+TOP, MID, LOW = (18, 20, 44), (66, 65, 88), (110, 115, 157)
+DOOR_A, DOOR_B = (87, 90, 124), (110, 115, 157)
+FRAME, FRAME_IN = (162, 170, 224), (35, 37, 66)
+SNOW, GOLD, GOLD_L = (228, 227, 237), (229, 190, 89), (255, 226, 140)
+
+def lerp(a, b, t):
+    return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
 
 def star(d, cx, cy, ro, ri, fill):
     p = []
@@ -16,23 +23,23 @@ def draw_base():
     px = im.load()
     for y in range(B):
         t = y / (B - 1)
-        c = (round(30 + (12 - 30) * t), round(44 + (20 - 44) * t), round(100 + (50 - 100) * t))
+        c = lerp(TOP, MID, t / 0.6) if t < 0.6 else lerp(MID, LOW, (t - 0.6) / 0.4)
         for x in range(B):
             px[x, y] = c
     d = ImageDraw.Draw(im)
-    rnd = random.Random(7)
-    for _ in range(46):
-        x, y, r = rnd.randint(30, B - 30), rnd.randint(30, B - 30), rnd.randint(4, 10)
-        d.ellipse((x - r, y - r, x + r, y + r), fill=(235, 240, 255))
+    rnd = random.Random(11)
+    for _ in range(60):
+        x, y, r = rnd.randint(20, B - 20), rnd.randint(20, B - 20), rnd.randint(3, 8)
+        d.ellipse((x - r, y - r, x + r, y + r), fill=SNOW)
     glow = Image.new('RGB', (B, B), (0, 0, 0))
-    gd = ImageDraw.Draw(glow)
-    gd.ellipse((330, 330, 700, 700), fill=(255, 200, 80))
-    glow = glow.filter(ImageFilter.GaussianBlur(90))
-    im = ImageChops.add(im, glow.point(lambda v: int(v * 0.55)))
+    ImageDraw.Draw(glow).ellipse((300, 300, 724, 724), fill=GOLD)
+    glow = glow.filter(ImageFilter.GaussianBlur(100))
+    im = ImageChops.add(im, glow.point(lambda v: int(v * 0.5)))
     d = ImageDraw.Draw(im)
-    x0, y0, x1, y1 = 232, 232, 792, 792
-    d.rounded_rectangle((x0 - 18, y0 - 18, x1 + 18, y1 + 18), 56, fill=(214, 164, 62))
-    d.rounded_rectangle((x0, y0, x1, y1), 40, fill=(122, 28, 44))
+    d.polygon([(0, 930), (260, 880), (560, 915), (820, 870), (B, 905), (B, B), (0, B)], fill=SNOW)
+    x0, y0, x1, y1 = 232, 222, 792, 782
+    d.rounded_rectangle((x0 - 20, y0 - 20, x1 + 20, y1 + 20), 56, fill=FRAME)
+    d.rounded_rectangle((x0, y0, x1, y1), 40, fill=FRAME_IN)
     pad, gap = 28, 20
     cell = (x1 - x0 - 2 * pad - 2 * gap) / 3
     for r in range(3):
@@ -41,13 +48,13 @@ def draw_base():
             b = y0 + pad + r * (cell + gap)
             box = (a, b, a + cell, b + cell)
             if r == 1 and c == 1:
-                d.rounded_rectangle(box, 14, fill=(255, 226, 140))
+                d.rounded_rectangle(box, 14, fill=GOLD_L)
                 star(d, a + cell / 2, b + cell / 2, cell * 0.36, cell * 0.15, (255, 255, 255))
-                d.polygon([(a, b), (a + cell * 0.3, b + cell * 0.12), (a + cell * 0.3, b + cell * 0.88), (a, b + cell)], fill=(176, 120, 40))
+                d.polygon([(a, b), (a + cell * 0.3, b + cell * 0.12), (a + cell * 0.3, b + cell * 0.88), (a, b + cell)], fill=(176, 130, 50))
             else:
-                d.rounded_rectangle(box, 14, fill=(33, 110, 70) if (r + c) % 2 == 0 else (176, 44, 60))
-                d.rounded_rectangle(box, 14, outline=(255, 226, 140), width=5)
-                star(d, a + cell / 2, b + cell / 2, cell * 0.2, cell * 0.08, (255, 226, 140))
+                d.rounded_rectangle(box, 14, fill=DOOR_A if (r + c) % 2 == 0 else DOOR_B)
+                d.rounded_rectangle(box, 14, outline=SNOW, width=5)
+                star(d, a + cell / 2, b + cell / 2, cell * 0.2, cell * 0.08, GOLD)
     return im
 
 def save(im, size, path):
