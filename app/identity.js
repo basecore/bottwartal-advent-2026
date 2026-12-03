@@ -1,6 +1,11 @@
 (() => {
-  const groups = {4231:'Charlotte, Lisa und Sebi',4233:'Hannes',4238:'Friedel und Willi'};
+  const groups = {4231:'Charlotte, Lisa und Sebi',4233:'Hannes',4238:'Friedel und Willi',4242:'Familie Louiz'};
   let changed = false;
+  if (!ls.get('seed-4242')) {
+    if (!tickets.some(t => t.n === 4242)) tickets.push({ n: 4242, name: groups[4242] });
+    ls.set('seed-4242', '1');
+    changed = true;
+  }
   for (const t of tickets) if (!t.name && groups[t.n]) { t.name = groups[t.n]; changed = true; }
   if (changed) saveT();
   const style = document.createElement('style');
