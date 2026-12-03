@@ -1,0 +1,11 @@
+(function(){const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;if(standalone)return;
+const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),android=/Android/.test(ua);
+const css=document.createElement('style');css.textContent='.install{text-align:center;margin:12px 0}.install button{padding:12px 20px;font-size:1.05rem;border-radius:14px;background:#2e7d4f;border:1px solid #a7f3b4;color:#fff}.idlg{position:fixed;inset:0;background:#000a;z-index:100;display:grid;place-items:end center}.isheet{background:#1c2757;color:#fff;border:1px solid #8fa3e0;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-width:520px;width:100%;box-sizing:border-box}.isheet li{margin:8px 0}';document.head.append(css);
+const box=el('p',null,'install'),btn=el('button','📲 App installieren');btn.type='button';box.append(btn);box.hidden=true;document.querySelector('header').after(box);
+let ev=null;
+function dlg(title,steps){const o=el('div',null,'idlg'),s=el('div',null,'isheet'),ol=el('ol');s.append(el('h2',title));steps.forEach(t=>ol.append(el('li',t)));s.append(ol);const c=el('button','Schließen');c.type='button';c.onclick=()=>o.remove();s.append(c);o.onclick=e=>{if(e.target===o)o.remove()};o.append(s);document.body.append(o)}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;box.hidden=false});
+addEventListener('appinstalled',()=>{box.hidden=true;ev=null});
+btn.onclick=async()=>{if(ev){const p=ev;ev=null;p.prompt();try{const r=await p.userChoice;if(r.outcome==='accepted')box.hidden=true}catch(_){}return}
+if(ios)dlg('Auf dem iPhone installieren',['Öffne diese Seite in Safari (nicht in einer App wie WhatsApp oder Mail).','Tippe unten auf das Teilen-Symbol (Quadrat mit Pfeil nach oben).','Scrolle und wähle „Zum Home-Bildschirm“.','Falls „Als Web-App öffnen“ erscheint, lass es eingeschaltet. Dann auf „Hinzufügen“ tippen.']);else dlg('App installieren',['Öffne das Browser-Menü (⋮) in Chrome.','Wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“.','Bestätige mit „Installieren“.'])};
+if(ios||android)box.hidden=false})();
