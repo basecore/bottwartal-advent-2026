@@ -42,6 +42,16 @@ jobs:
           open('app/version.json', 'w').write(v)
           open('app/version.js', 'w').write('const APP_VERSION=' + v + ';')
           EOF
+      - name: Push-Konfiguration schreiben
+        env:
+          PUSH_WORKER_URL: ${{ vars.PUSH_WORKER_URL }}
+          VAPID_PUBLIC_KEY: BN8dTz61sdC2aAvASmEhw-6cOunSJEWspXCKCqb2zcPOifbgWkQvWS5D-S0T9bX0hFbBZIz2wEYO4rlaLyTvzkY
+        run: |
+          python - <<'EOF'
+          import json, os
+          cfg = {'worker': os.environ.get('PUSH_WORKER_URL', '').strip().rstrip('/'), 'key': os.environ['VAPID_PUBLIC_KEY']}
+          open('app/push-config.js', 'w').write('const PUSH=' + json.dumps(cfg) + ';')
+          EOF
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app
