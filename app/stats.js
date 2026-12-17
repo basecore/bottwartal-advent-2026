@@ -49,7 +49,7 @@ function yAxis(o, m, ih, top, s, fmt) {
 function svgWrap(h, inner, aria) { return `<svg viewBox="0 0 ${W} ${h}" class="sx-svg" role="img" aria-label="${esc(aria || 'Diagramm')}">${inner}</svg>` }
 
 function bars(o) {
-  const h = o.h || 240, m = { l: 40, r: 10, t: 20, b: o.rot ? 62 : 26 }, iw = W - m.l - m.r, ih = h - m.t - m.b, n = o.vals.length;
+  const h = o.h || 240, m = { l: o.ml || 40, r: 10, t: 20, b: o.rot ? 62 : 26 }, iw = W - m.l - m.r, ih = h - m.t - m.b, n = o.vals.length;
   const { s, top } = scale(Math.max(1, ...o.vals, o.exp || 0));
   let g = yAxis(o, m, ih, top, s, o.fmt);
   const step = iw / n, bw = step * .78;
@@ -65,7 +65,7 @@ function bars(o) {
 }
 
 function lineChart(o) {
-  const h = o.h || 220, m = { l: 44, r: 14, t: 16, b: 28 }, iw = W - m.l - m.r, ih = h - m.t - m.b;
+  const h = o.h || 220, m = { l: o.ml || 44, r: 14, t: 16, b: 28 }, iw = W - m.l - m.r, ih = h - m.t - m.b;
   const { s, top } = scale(Math.max(1, ...o.ys));
   const X = d => m.l + (d - 1) / (DAYS - 1) * iw, Y = v => m.t + ih - v / top * ih;
   let g = yAxis(o, m, ih, top, s, o.fmt);
@@ -79,18 +79,19 @@ function lineChart(o) {
   return svgWrap(h, g, o.aria);
 }
 
-function rangeChart(stats) {
-  const h = 260, m = { l: 44, r: 14, t: 16, b: 28 }, iw = W - m.l - m.r, ih = h - m.t - m.b;
-  const X = d => m.l + (d - .5) / DAYS * iw, Y = v => m.t + ih - v / NMAX * ih;
+function rangeChart(stats, cfg) {
+  const c = Object.assign({ top: NMAX, step: 1000, exp: 3000.5, expLabel: 'Erwartungswert 3.000,5', fmt: v => v, ml: 44, aria: 'Spannweite, Median und Mittelwert der gezogenen Losnummern pro Tag' }, cfg || {});
+  const h = 260, m = { l: c.ml, r: 14, t: 16, b: 28 }, iw = W - m.l - m.r, ih = h - m.t - m.b;
+  const X = d => m.l + (d - .5) / DAYS * iw, Y = v => m.t + ih - v / c.top * ih;
   let g = '';
-  for (let v = 0; v <= NMAX; v += 1000) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${C.grid}"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end" class="ax">${v}</text>`;
-  g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(3000.5)}" y2="${Y(3000.5)}" stroke="${C.gold}" stroke-dasharray="6 4"/><text x="${W - m.r}" y="${Y(3000.5) - 5}" text-anchor="end" class="exp">Erwartungswert 3.000,5</text>`;
+  for (let k = 0; k <= Math.round(c.top / c.step); k++) { const v = k * c.step; g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${C.grid}"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end" class="ax">${c.fmt(v)}</text>` }
+  g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(c.exp)}" y2="${Y(c.exp)}" stroke="${C.gold}" stroke-dasharray="6 4"/><text x="${W - m.r}" y="${Y(c.exp) - 5}" text-anchor="end" class="exp">${esc(c.expLabel)}</text>`;
   for (let d = 1; d <= DAYS; d++) if (d % 2 === 1 || d === DAYS) g += `<text x="${X(d)}" y="${h - 8}" text-anchor="middle" class="ax">${d}</text>`;
   for (const s of stats) {
-    g += `<rect x="${X(s.d) - 5}" y="${Y(s.max)}" width="10" height="${Math.max(2, Y(s.min) - Y(s.max))}" rx="5" fill="${C.ice}" opacity=".55"><title>${s.d}. Dez: ${s.min}–${s.max} (Spannweite ${s.max - s.min})</title></rect>`;
-    g += `<rect x="${X(s.d) - 7}" y="${Y(s.med) - 1.5}" width="14" height="3" fill="#fff"><title>Median ${nf(s.med, 0)}</title></rect><circle cx="${X(s.d)}" cy="${Y(s.mean)}" r="3.5" fill="${C.gold}"><title>Mittelwert ${nf(s.mean, 0)}</title></circle>`;
+    g += `<rect x="${X(s.d) - 5}" y="${Y(s.max)}" width="10" height="${Math.max(2, Y(s.min) - Y(s.max))}" rx="5" fill="${C.ice}" opacity=".55"><title>${s.d}. Dez: ${c.fmt(s.min)}–${c.fmt(s.max)}</title></rect>`;
+    g += `<rect x="${X(s.d) - 7}" y="${Y(s.med) - 1.5}" width="14" height="3" fill="#fff"><title>Median ${c.fmt(Math.round(s.med * 100) / 100)}</title></rect><circle cx="${X(s.d)}" cy="${Y(s.mean)}" r="3.5" fill="${C.gold}"><title>Mittelwert ${c.fmt(Math.round(s.mean * 100) / 100)}</title></circle>`;
   }
-  return svgWrap(h, g, 'Spannweite, Median und Mittelwert der gezogenen Losnummern pro Tag');
+  return svgWrap(h, g, c.aria);
 }
 
 function heat(rows, pub, w, nb, ownBins) {
@@ -145,6 +146,74 @@ function hbars(items, fmt) {
   return '<div class="hb">' + items.map(i => `<div><span>${esc(i.l)}</span><em><i style="width:${i.v / max * 100}%"></i></em><b>${fmt ? fmt(i.v) : i.v}</b></div>`).join('') + '</div>';
 }
 
+const eurF = v => Number(v).toLocaleString('de-DE', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' €';
+const eAx = v => nf(v, 0) + ' €';
+const pad4 = n => String(n).padStart(4, '0');
+const kpiBox = (v, l, s) => `<div class="kpi"><b>${v}</b><span>${l}</span>${s ? `<small>${s}</small>` : ''}</div>`;
+
+function listTable(list) {
+  return `<div class="tbl"><table><thead><tr><th>#</th><th>Wert</th><th>Preis</th><th>Los</th><th>Tag</th></tr></thead><tbody>${list.map((r, i) => `<tr><td>${i + 1}</td><td>${eurF(r.eur)}</td><td>${esc(r.prize)}</td><td>${pad4(r.n)}</td><td>${r.d}. Dez</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function scatterVal(val, w, ownBins, top) {
+  const m = { l: 56, r: 10, t: 14, b: 30 }, h = 290, iw = W - m.l - m.r, ih = h - m.t - m.b;
+  const X = n => m.l + (n - 1) / (NMAX - 1) * iw, Y = v => m.t + ih - Math.sqrt(v / top) * ih;
+  let g = '';
+  ownBins.forEach(i => g += `<rect x="${X(i * w + 1)}" y="${m.t}" width="${iw * w / NMAX}" height="${ih}" fill="${C.gold}" opacity=".16"/>`);
+  [0, 10, 25, 50, 100, 250, 500, 1000, 2000].filter(t => t <= top).forEach(t => g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="${C.grid}"/><text x="${m.l - 6}" y="${Y(t) + 4}" text-anchor="end" class="ax">${eAx(t)}</text>`);
+  for (let v = 0; v <= NMAX; v += 1000) g += `<line x1="${X(Math.max(1, v))}" x2="${X(Math.max(1, v))}" y1="${m.t}" y2="${m.t + ih}" stroke="${C.grid}"/><text x="${X(Math.max(1, v))}" y="${h - 10}" text-anchor="middle" class="ax">${v}</text>`;
+  val.forEach(r => g += `<circle cx="${X(r.n)}" cy="${Y(r.eur)}" r="4" fill="hsl(${200 + r.d * 6} 80% 72%)" fill-opacity=".85" stroke="#1b1d3a" stroke-width=".8"><title>${r.d}. Dez · Los ${pad4(r.n)} · ${eurF(r.eur)} · ${esc(r.prize)}</title></circle>`);
+  return svgWrap(h, g, 'Streudiagramm: Wert der Gewinne je Losnummer');
+}
+
+function valueSection(c) {
+  const { rows, pub, N, nb, w, bin, lab, ownBins, prTop, pr } = c;
+  const val = rows.filter(r => r.eur != null), paid = val.filter(r => r.eur > 0);
+  let h = '<section id="sx-f" class="sc"><h3>Preise und Werte</h3>';
+  if (!paid.length) return { html: h + hbars(prTop) + `<p class="note">${pr.length} verschiedene Preisbezeichnungen in ${N} Gewinnen. Geldwerte sind noch nicht verfügbar.</p></section>`, hasVal: false };
+  const vs = val.map(r => r.eur), total = sum(vs), avgV = mean(vs), medV = median(vs), zero = val.length - paid.length;
+  const desc = [...paid].sort((a, b) => b.eur - a.eur || a.d - b.d || a.n - b.n), asc = [...paid].sort((a, b) => a.eur - b.eur || a.d - b.d || a.n - b.n);
+  const mx = desc[0], mn = asc[0], tieMax = paid.filter(r => r.eur === mx.eur).length - 1, tieMin = paid.filter(r => r.eur === mn.eur).length - 1;
+  const dv = pub.map(d => { const v = val.filter(r => r.d === d).map(r => r.eur); return { d, cnt: v.length, sum: sum(v), avg: mean(v), min: v.length ? Math.min(...v) : 0, max: v.length ? Math.max(...v) : 0, med: median(v), mean: mean(v) } });
+  const dayHi = [...dv].sort((a, b) => b.sum - a.sum || a.d - b.d)[0], dayLo = [...dv].sort((a, b) => a.sum - b.sum || a.d - b.d)[0];
+  const avgDay = mean(dv.map(x => x.sum)), proj = avgDay * DAYS, perTicket = total / NMAX;
+  const cov = val.length < N ? ` Für ${N - val.length} von ${N} Gewinnen liegt kein erkennbarer Betrag vor.` : '';
+  h += `<div class="kpis">${kpiBox(eurF(total), 'Gesamtwert bisher', pub.length + ' von ' + DAYS + ' Tagen')}${kpiBox(eurF(avgDay), 'Ø Wert pro Tag', 'Hochrechnung bis 24.12.: ≈ ' + eurF(Math.round(proj)))}${kpiBox(eurF(avgV), 'Ø Wert je Gewinn', 'Median ' + eurF(medV))}${kpiBox(eurF(perTicket), 'Wert pro Los im Topf', 'Gesamtwert / 6.000 Lose')}${kpiBox(eurF(mx.eur), 'Teuerster Gewinn', esc(mx.prize) + ' · Los ' + pad4(mx.n) + ' · ' + mx.d + '. Dez' + (tieMax ? ' (+' + tieMax + ' weitere mit gleichem Wert)' : ''))}${kpiBox(eurF(mn.eur), 'Günstigster Gewinn', esc(mn.prize) + ' · Los ' + pad4(mn.n) + ' · ' + mn.d + '. Dez' + (tieMin ? ' (+' + tieMin + ' weitere mit gleichem Wert)' : ''))}${kpiBox(eurF(dayHi.sum), 'Teuerster Tag', dayHi.d + '. Dezember · ' + dayHi.cnt + ' Gewinne')}${kpiBox(eurF(dayLo.sum), 'Günstigster Tag', dayLo.d + '. Dezember · ' + dayLo.cnt + ' Gewinne')}${zero ? kpiBox(zero, 'Preise ohne Geldwert', '0-€-Betrag, z. B. Führungen') : ''}</div>`;
+  h += `<p class="note">Die Beträge stammen aus der Spalte „Betrag“ der offiziellen Gewinnliste.${zero ? ' Der günstigste Gewinn zählt nur Preise mit Geldwert.' : ''}${cov}</p>`;
+  h += `<h4>Die 5 teuersten Gewinne</h4>${listTable(desc.slice(0, 5))}<h4>Die 5 günstigsten Gewinne</h4>${listTable(asc.slice(0, 5))}`;
+  const cls = v => v === 0 ? 0 : v <= 20 ? 1 : v <= 30 ? 2 : v <= 50 ? 3 : v <= 100 ? 4 : v <= 200 ? 5 : 6;
+  const clsN = Array(7).fill(0); val.forEach(r => clsN[cls(r.eur)]++);
+  h += `<h4>Verteilung der Gewinnwerte</h4>${bars({ vals: clsN, labels: ['0 €', 'bis 20 €', '21–30 €', '31–50 €', '51–100 €', '101–200 €', 'über 200 €'], rot: true, colors: ['#8186b2', '#a2aae0', '#8fd9b6', '#e5be59', '#ffda8b', '#ff9a8a', '#c9a6ff'], aria: 'Anzahl der Gewinne je Wertklasse' })}`;
+  h += `<h4>Gesamtwert pro Tag</h4>${bars({ vals: dv.map(x => x.sum), labels: dv.map(x => x.d + '.'), exp: avgDay, expLabel: 'Ø', ml: 58, fmt: eAx, rot: false, color: C.mint, aria: 'Gesamtwert der Gewinne pro Tag' })}`;
+  let acc = 0; const cumV = dv.map(x => acc += x.sum);
+  h += `<h4>Gesamtwert kumuliert</h4>${lineChart({ xs: pub, ys: cumV, ml: 62, fmt: eAx, aria: 'Kumulierter Gesamtwert' })}`;
+  h += `<h4>Ø Wert je Gewinn pro Tag</h4>${bars({ vals: dv.map(x => x.avg), labels: dv.map(x => x.d + '.'), exp: avgV, expLabel: 'Ø gesamt', ml: 52, fmt: eAx, rot: false, color: C.blue, aria: 'Durchschnittlicher Gewinnwert pro Tag' })}`;
+  const sc2 = scale(mx.eur);
+  h += `<h4>Spannweite der Gewinnwerte je Tag</h4>${rangeChart(dv.filter(x => x.cnt), { top: sc2.top, step: sc2.s, exp: avgV, expLabel: 'Ø ' + eurF(avgV), fmt: eAx, ml: 58, aria: 'Kleinster bis größter Gewinnwert, Median und Mittelwert pro Tag' })}<p class="note">Blauer Balken: günstigster bis teuerster Gewinn des Tages. Weißer Strich: Median. Goldener Punkt: Mittelwert.</p>`;
+  const wdS = Array(7).fill(0), wdD = Array(7).fill(0); dv.forEach(x => { wdS[wday(x.d)] += x.sum; wdD[wday(x.d)]++ });
+  h += `<h4>Ø Tageswert je Wochentag</h4>${bars({ vals: [1, 2, 3, 4, 5, 6, 0].map(i => wdD[i] ? wdS[i] / wdD[i] : 0), labels: [1, 2, 3, 4, 5, 6, 0].map(i => WD[i]), exp: avgDay, expLabel: 'Ø', ml: 58, fmt: eAx, rot: false, colors: [1, 2, 3, 4, 5, 6, 0].map(i => i === 6 || i === 0 ? C.gold : C.ice), aria: 'Durchschnittlicher Tageswert je Wochentag' })}`;
+  const bs = Array.from({ length: nb }, (_, i) => { const a = val.filter(r => bin(r.n) === i).map(r => r.eur); return { i, cnt: a.length, sum: sum(a), avg: a.length ? mean(a) : 0, max: a.length ? Math.max(...a) : 0, min: a.length ? Math.min(...a) : 0 } });
+  const ne = bs.filter(b => b.cnt > 0);
+  const pick = (arr, key, dir) => { const best = (dir > 0 ? Math.max : Math.min)(...arr.map(b => b[key])); return arr.filter(b => b[key] === best) };
+  const nm = arr => arr.slice(0, 3).map(b => lab(b.i)).join(', ') + (arr.length > 3 ? ' u. a.' : '');
+  const fHi = pick(bs, 'sum', 1), aHi = pick(ne, 'avg', 1), mHi = pick(ne, 'max', 1), fLo = pick(ne, 'sum', -1), aLo = pick(ne, 'avg', -1), mLo = pick(ne, 'min', -1);
+  h += `<h4>Welcher Nummernkreis hat die teuersten und günstigsten Gewinne?</h4><ul class="facts"><li>Höchster Gesamtwert: <b>${nm(fHi)}</b> mit ${eurF(fHi[0].sum)} (${fHi[0].cnt} Gewinne).</li><li>Höchster Ø Wert je Gewinn: <b>${nm(aHi)}</b> mit ${eurF(aHi[0].avg)}.</li><li>Teuerster Einzelgewinn: <b>${nm(mHi)}</b> mit ${eurF(mHi[0].max)}.</li><li>Niedrigster Gesamtwert (mit Gewinnen): <b>${nm(fLo)}</b> mit ${eurF(fLo[0].sum)}.</li><li>Niedrigster Ø Wert je Gewinn: <b>${nm(aLo)}</b> mit ${eurF(aLo[0].avg)}.</li><li>Günstigster Einzelgewinn: <b>${nm(mLo)}</b> mit ${eurF(mLo[0].min)}.</li>${ne.length < nb ? `<li>Ohne Gewinn bisher: ${nb - ne.length} von ${nb} Nummernkreisen.</li>` : ''}</ul>`;
+  const lbl = Array.from({ length: nb }, (_, i) => lab(i)), every = nb > 12 ? 2 : 1;
+  h += `<h4>Gesamtwert je Nummernkreis</h4>${bars({ vals: bs.map(b => b.sum), labels: lbl, hi: ownBins, rot: true, every, ml: 58, fmt: eAx, color: C.mint, aria: 'Gesamtwert der Gewinne je Nummernkreis' })}`;
+  h += `<h4>Ø Wert je Gewinn und Nummernkreis</h4>${bars({ vals: bs.map(b => b.avg), labels: lbl, hi: ownBins, rot: true, every, ml: 58, fmt: eAx, exp: avgV, expLabel: 'Ø gesamt', color: C.warm, aria: 'Durchschnittlicher Gewinnwert je Nummernkreis' })}`;
+  h += `<h4>Jeder Gewinn nach Losnummer und Wert</h4>${scatterVal(val, w, ownBins, mx.eur)}<p class="note">Ein Punkt ist ein Gewinn: waagerecht die Losnummer, senkrecht der Wert (Wurzelskala, damit auch kleine Beträge sichtbar bleiben). Tippen zeigt Preis und Wert.</p>`;
+  h += `<div class="tbl"><table><thead><tr><th>Kreis</th><th>Gewinne</th><th>Summe</th><th>Ø</th><th>Teuerster</th><th>Günstigster</th></tr></thead><tbody>${bs.map(b => `<tr class="${ownBins.includes(b.i) ? 'own' : ''}"><td>${lab(b.i)}</td><td>${b.cnt}</td><td>${b.cnt ? eurF(b.sum) : '–'}</td><td>${b.cnt ? eurF(b.avg) : '–'}</td><td>${b.cnt ? eurF(b.max) : '–'}</td><td>${b.cnt ? eurF(b.min) : '–'}</td></tr>`).join('')}</tbody></table></div><p class="note">Gold: Nummernkreise deiner eingetragenen Lose. Die Klassenbreite stellst du oben bei den Nummernkreisen ein.</p>`;
+  const grp = {}; val.forEach(r => { const k = r.prize || 'ohne Angabe'; const g = grp[k] || (grp[k] = { k, cnt: 0, sum: 0, min: Infinity, max: 0 }); g.cnt++; g.sum += r.eur; g.min = Math.min(g.min, r.eur); g.max = Math.max(g.max, r.eur) });
+  const gl = Object.values(grp).sort((a, b) => b.sum - a.sum);
+  h += `<h4>Wertvollste Preisarten (Summe)</h4>${hbars(gl.slice(0, 8).map(g => ({ l: g.k, v: g.sum })), eurF)}`;
+  h += `<h4>Häufigste Preisarten (Anzahl)</h4>${hbars(prTop)}<p class="note">${pr.length} verschiedene Preisbezeichnungen in ${N} Gewinnen.</p>`;
+  h += `<div class="tbl"><table><thead><tr><th>Preisart</th><th>Anzahl</th><th>Einzelwert</th><th>Summe</th><th>Anteil</th></tr></thead><tbody>${gl.slice(0, 10).map(g => `<tr><td>${esc(g.k)}</td><td>${g.cnt}</td><td>${g.min === g.max ? eurF(g.min) : eurF(g.min) + '–' + eurF(g.max)}</td><td>${eurF(g.sum)}</td><td>${pct(g.sum / total)}</td></tr>`).join('')}</tbody></table></div>`;
+  const isG = r => /gutschein/i.test(r.prize), gv = val.filter(isG), ov = val.filter(r => !isG(r));
+  const rowG = (n, a) => `<tr><td>${n}</td><td>${a.length}</td><td>${eurF(sum(a.map(r => r.eur)))}</td><td>${a.length ? eurF(mean(a.map(r => r.eur))) : '–'}</td></tr>`;
+  h += `<h4>Gutscheine und andere Preise</h4><div class="tbl"><table><thead><tr><th>Art</th><th>Anzahl</th><th>Summe</th><th>Ø</th></tr></thead><tbody>${rowG('Gutscheine', gv)}${rowG('Sachpreise und sonstige', ov)}</tbody></table></div>`;
+  return { html: h + '</section>', hasVal: true, bs, avgV, total };
+}
+
 function build() {
   const { rows, pub } = gather(), N = rows.length;
   if (!N) return '<p class="sx-empty">Noch keine Gewinnzahlen veröffentlicht. Die Statistik füllt sich ab dem ersten Ziehungstag.</p>';
@@ -165,7 +234,7 @@ function build() {
   const day = pub.includes(st.day) ? st.day : 0;
   const sel = day ? rows.filter(r => r.d === day) : rows;
   const selCounts = Array(nb).fill(0); sel.forEach(r => selCounts[bin(r.n)]++);
-  const money = rows.filter(r => r.eur != null), hasMoney = money.length >= N * .5 && money.length > 0;
+  const money = rows.filter(r => r.eur != null), hasMoney = money.length > 0;
   const cum = []; let acc = 0; pub.forEach(d => { acc += rows.filter(r => r.d === d).length; cum.push(acc) });
   const wdSum = Array(7).fill(0), wdDays = Array(7).fill(0);
   dayStats.forEach(s => { wdSum[wday(s.d)] += s.cnt; wdDays[wday(s.d)]++ });
@@ -185,7 +254,7 @@ function build() {
   const selNums = sel.map(r => r.n);
   const selInfo = selNums.length ? `Kleinste ${Math.min(...selNums)} · Größte ${Math.max(...selNums)} · Median ${nf(median(selNums), 0)} · Mittelwert ${nf(mean(selNums), 0)}` : '';
   let h = '';
-  h += `<nav class="jump">${[['sx-a', 'Überblick'], ['sx-b', 'Nummernkreise'], ['sx-c', 'Tagesansicht'], ['sx-d', 'Verlauf'], ['sx-e', 'Ziffern'], ['sx-f', 'Preise'], ['sx-g', 'Meine Lose']].map(x => `<button type="button" data-jump="${x[0]}">${x[1]}</button>`).join('')}</nav>`;
+  h += `<nav class="jump">${[['sx-a', 'Überblick'], ['sx-b', 'Nummernkreise'], ['sx-c', 'Tagesansicht'], ['sx-d', 'Verlauf'], ['sx-e', 'Ziffern'], ['sx-f', 'Preise & Werte'], ['sx-g', 'Meine Lose']].map(x => `<button type="button" data-jump="${x[0]}">${x[1]}</button>`).join('')}</nav>`;
   h += `<section id="sx-a" class="sc"><h3>Überblick</h3><div class="kpis">${kpi(pub.length + ' / ' + DAYS, 'Ziehungstage', 'mit veröffentlichten Gewinnen')}${kpi(N, 'Gewinne gesamt', '≈ ' + nf(perDay) + ' pro Tag')}${kpi(uniq.length, 'verschiedene Lose', pct(uniq.length / NMAX, 2) + ' aller 6.000')}${kpi(dups.length, 'mehrfach gezogen', dups.length ? 'z. B. ' + String(dups[0][0]).padStart(4, '0') + ' (' + dups[0][1] + '×)' : 'bisher keine Dopplung')}${kpi(nf(avg, 0), 'Ø Losnummer', 'Erwartung 3.000,5')}${kpi(nf(median(nums), 0), 'Median', 'Spanne ' + Math.min(...nums) + '–' + Math.max(...nums))}${hasMoney ? kpi(nf(sum(money.map(r => r.eur)), 0) + ' €', 'Gesamtwert', 'Ø ' + nf(mean(money.map(r => r.eur)), 0) + ' € je Gewinn') : ''}${kpi(pct(even / N, 0), 'gerade Nummern', 'Erwartung 50 %')}</div>`;
   h += `<ul class="facts"><li>Am häufigsten gezogen: Nummernkreis <b>${top.map(lab).join(' und ')}</b> mit ${max} von ${N} Gewinnen (${pct(max / N)}). Erwartet wären ${nf(exp)}.</li><li>Am seltensten: <b>${low.slice(0, 3).map(lab).join(', ')}${low.length > 3 ? ' u. a.' : ''}</b> mit ${min} Gewinnen.</li><li>${verdict}${small}</li><li>Größte Lücke zwischen zwei gezogenen Losen: ${gapMax.g} (${String(gapMax.a).padStart(4, '0')} bis ${String(gapMax.b).padStart(4, '0')}). Kleinster Abstand: ${gapMin.g === Infinity ? '–' : gapMin.g}.</li></ul></section>`;
   h += `<section id="sx-b" class="sc"><h3>Welcher Nummernkreis wird am häufigsten gezogen?</h3><div class="seg"><span>Klassenbreite</span>${[250, 500, 1000].map(segBtn).join('')}</div>`;
@@ -201,24 +270,24 @@ function build() {
   h += `<h4>Gewinne kumuliert</h4>${lineChart({ xs: pub, ys: cum, aria: 'Kumulierte Gewinne' })}`;
   h += `<h4>Spannweite der Losnummern je Tag</h4>${rangeChart(dayStats)}<p class="note">Blauer Balken: kleinste bis größte Nummer. Weißer Strich: Median. Goldener Punkt: Mittelwert.</p>`;
   h += `<h4>Gewinne je Wochentag (Ø pro Tag)</h4>${bars({ vals: wdOrder.map(i => wdDays[i] ? wdSum[i] / wdDays[i] : 0), labels: wdOrder.map(i => WD[i]), exp: perDay, expLabel: 'Ø', rot: false, colors: wdOrder.map(i => i === 6 || i === 0 ? C.gold : C.ice), aria: 'Durchschnittliche Gewinne je Wochentag' })}`;
-  if (hasMoney) { const vd = pub.map(d => sum(money.filter(r => r.d === d).map(r => r.eur))); h += `<h4>Gewinnwert pro Tag (€)</h4>${bars({ vals: vd, labels: pub.map(d => d + '.'), rot: false, color: C.mint, aria: 'Gewinnwert pro Tag in Euro' })}` }
   h += `</section>`;
   h += `<section id="sx-e" class="sc"><h3>Ziffern und Muster</h3><h4>Endziffer der Losnummer</h4>${bars({ vals: end, labels: end.map((_, i) => String(i)), exp: N / 10, rot: false, aria: 'Häufigkeit der Endziffern' })}`;
   h += `<h4>Tausenderblock</h4>${donut(thou.map((v, i) => ({ l: (i * 1000 + 1) + '–' + ((i + 1) * 1000), v, c: ['#a2aae0', '#8186b2', '#e5be59', '#8fd9b6', '#ff9a8a', '#c9a6ff'][i] })), 'Anteile der Tausenderblöcke')}`;
   h += `<h4>Gerade und ungerade</h4>${donut([{ l: 'gerade', v: even, c: C.ice }, { l: 'ungerade', v: N - even, c: C.gold }], 'Gerade und ungerade Losnummern')}`;
   if (dups.length) h += `<h4>Mehrfach gezogene Lose</h4><div class="nums">${dups.slice(0, 20).map(e => `<span>${String(e[0]).padStart(4, '0')} · ${e[1]}×</span>`).join('')}</div>`;
   h += `</section>`;
-  h += `<section id="sx-f" class="sc"><h3>Preise</h3>${hbars(prTop)}<p class="note">${pr.length} verschiedene Preisbezeichnungen in ${N} Gewinnen.</p></section>`;
+  const V = valueSection({ rows, pub, N, nb, w, bin, lab, ownBins, prTop, pr });
+  h += V.html;
   h += `<section id="sx-g" class="sc"><h3>Meine Lose</h3>`;
   if (mine.length) {
-    h += `<div class="tbl"><table><thead><tr><th>Los</th><th>Nummernkreis</th><th>Ziehungen dort</th><th>Chance bis 24.12.</th></tr></thead><tbody>${mine.map(t => `<tr><td>${String(t.n).padStart(4, '0')}${t.name ? '<small> ' + esc(t.name) + '</small>' : ''}</td><td>${lab(bin(t.n))}</td><td>${counts[bin(t.n)]}</td><td>≈ ${pct(pOne, 2)}</td></tr>`).join('')}</tbody></table></div>`;
-    h += `<p class="note">${remDays ? `Bis zum 24. Dezember folgen voraussichtlich noch rund ${nf(R, 0)} Gewinne (Hochrechnung aus dem Schnitt von ${nf(perDay)} pro Tag). Für ein einzelnes Los ergibt das ≈ ${pct(pOne, 2)}; für alle ${mine.length} eingetragenen zusammen ≈ ${pct(1 - (1 - pOne) ** mine.length, 2)}.` : 'Alle Ziehungstage sind abgeschlossen.'} Das ist eine Schätzung unter der Annahme, dass jedes Los gleich wahrscheinlich ist. Wer in früheren Türchen gewonnen hat, steht bewusst nicht hier, damit nichts verraten wird.</p>`;
+    h += `<div class="tbl"><table><thead><tr><th>Los</th><th>Nummernkreis</th><th>Ziehungen dort</th>${V.hasVal ? '<th>Ø Wert dort</th><th>Teuerster dort</th>' : ''}<th>Chance bis 24.12.</th></tr></thead><tbody>${mine.map(t => `<tr><td>${String(t.n).padStart(4, '0')}${t.name ? '<small> ' + esc(t.name) + '</small>' : ''}</td><td>${lab(bin(t.n))}</td><td>${counts[bin(t.n)]}</td>${V.hasVal ? (V.bs[bin(t.n)].cnt ? `<td>${eurF(V.bs[bin(t.n)].avg)}</td><td>${eurF(V.bs[bin(t.n)].max)}</td>` : '<td>–</td><td>–</td>') : ''}<td>≈ ${pct(pOne, 2)}</td></tr>`).join('')}</tbody></table></div>`;
+    h += `<p class="note">${remDays ? `Bis zum 24. Dezember folgen voraussichtlich noch rund ${nf(R, 0)} Gewinne (Hochrechnung aus dem Schnitt von ${nf(perDay)} pro Tag). Für ein einzelnes Los ergibt das ≈ ${pct(pOne, 2)}; für alle ${mine.length} eingetragenen zusammen ≈ ${pct(1 - (1 - pOne) ** mine.length, 2)}.${V.hasVal ? ` Der Erwartungswert liegt bei rund ${eurF(Math.round(V.avgV * pOne * 100) / 100)} pro Los (Chance × Ø Wert je Gewinn von ${eurF(V.avgV)}).` : ''}` : 'Alle Ziehungstage sind abgeschlossen.'} Das ist eine Schätzung unter der Annahme, dass jedes Los gleich wahrscheinlich ist. Wer in früheren Türchen gewonnen hat, steht bewusst nicht hier, damit nichts verraten wird.</p>`;
   } else h += '<p class="note">Trage oben Lose ein, dann erscheint hier die Auswertung für sie.</p>';
   h += `</section><p class="note foot">Datenquelle: offizielle Gewinnzahlen des Lions Club Bottwartal, Stand ${esc(typeof fmt === 'function' && data ? fmt(data.checked) : '')}. Die Auswertung ist inoffiziell.</p>`;
   return h;
 }
 
-const CSS = `#statsec{margin-top:8px}#stats{position:fixed;inset:0;z-index:2000;display:none;flex-direction:column;background:#14172f;color:#e4e3ed;font:15px/1.45 system-ui,sans-serif}#stats.show{display:flex}#stats header.sxh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:max(10px,env(safe-area-inset-top)) 14px 10px;background:#1c2757;border-bottom:1px solid #ffffff22}#stats header.sxh h2{margin:0;font-size:1.15rem;color:#ffda8b}#stats header.sxh button{font-size:1rem;padding:8px 14px}#stats-body{flex:1;overflow:auto;padding:12px 12px 40px;max-width:760px;width:100%;margin:0 auto;box-sizing:border-box;-webkit-overflow-scrolling:touch}#stats .sc{background:#1b1d3a;border:1px solid #ffffff1c;border-radius:16px;padding:14px;margin:0 0 14px}#stats h3{margin:0 0 10px;font-size:1.1rem;color:#ffda8b}#stats h4{margin:18px 0 6px;font-size:.98rem;color:#a2aae0}#stats .sx-svg{width:100%;height:auto;display:block}#stats .ax{fill:#a8acd0;font-size:10.5px}#stats .val{fill:#e4e3ed;font-size:10.5px}#stats .exp{fill:#ffda8b;font-size:11px}#stats .cell{font-size:10.5px;font-weight:700}#stats .big{fill:#ffda8b;font-size:30px;font-weight:700}#stats .note{margin:8px 0 0;color:#a8acd0;font-size:.88rem}#stats .note.foot{text-align:center}#stats .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}#stats .kpi{background:#ffffff0d;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:2px}#stats .kpi b{font-size:1.4rem;color:#fff}#stats .kpi span{font-size:.85rem;color:#e4e3ed}#stats .kpi small{color:#a8acd0}#stats .facts{margin:12px 0 0;padding-left:18px}#stats .facts li{margin:6px 0}#stats .seg,#stats .chips,#stats .jump{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}#stats .seg span{color:#a8acd0;font-size:.88rem;margin-right:4px}#stats .jump{position:sticky;top:-12px;z-index:2;background:#14172fee;padding:8px 0;margin:-12px 0 8px}#stats .seg button,#stats .chips button,#stats .jump button{border:1px solid #a2aae066;background:#ffffff0d;color:#e4e3ed;border-radius:999px;padding:6px 12px;font-size:.88rem}#stats .seg button.on,#stats .chips button.on{background:#ffda8b;color:#1b1d3a;border-color:#ffda8b;font-weight:700}#stats .nums{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#stats .nums span{background:#ffffff14;border-radius:8px;padding:3px 8px;font-variant-numeric:tabular-nums}#stats .donut{display:flex;flex-wrap:wrap;gap:14px;align-items:center}#stats .donut svg{width:180px;height:180px;flex:none}#stats .donut ul{list-style:none;margin:0;padding:0;flex:1;min-width:160px}#stats .donut li{margin:4px 0}#stats .donut i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px;vertical-align:-1px}#stats .hb>div{display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;gap:8px;align-items:center;margin:6px 0;font-size:.9rem}#stats .hb em{display:block;background:#ffffff12;border-radius:6px;height:14px;overflow:hidden}#stats .hb em i{display:block;height:100%;background:linear-gradient(90deg,#8186b2,#ffda8b)}#stats .tbl{overflow:auto}#stats table{width:100%;border-collapse:collapse;font-size:.92rem}#stats th,#stats td{text-align:left;padding:7px 6px;border-bottom:1px solid #ffffff18}#stats th{color:#a2aae0;font-weight:600}#stats .sx-empty{padding:24px;text-align:center;color:#a8acd0}`;
+const CSS = `#statsec{margin-top:8px}#stats{position:fixed;inset:0;z-index:2000;display:none;flex-direction:column;background:#14172f;color:#e4e3ed;font:15px/1.45 system-ui,sans-serif}#stats.show{display:flex}#stats header.sxh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:max(10px,env(safe-area-inset-top)) 14px 10px;background:#1c2757;border-bottom:1px solid #ffffff22}#stats header.sxh h2{margin:0;font-size:1.15rem;color:#ffda8b}#stats header.sxh button{font-size:1rem;padding:8px 14px}#stats-body{flex:1;overflow:auto;padding:12px 12px 40px;max-width:760px;width:100%;margin:0 auto;box-sizing:border-box;-webkit-overflow-scrolling:touch}#stats .sc{background:#1b1d3a;border:1px solid #ffffff1c;border-radius:16px;padding:14px;margin:0 0 14px}#stats h3{margin:0 0 10px;font-size:1.1rem;color:#ffda8b}#stats h4{margin:18px 0 6px;font-size:.98rem;color:#a2aae0}#stats .sx-svg{width:100%;height:auto;display:block}#stats .ax{fill:#a8acd0;font-size:10.5px}#stats .val{fill:#e4e3ed;font-size:10.5px}#stats .exp{fill:#ffda8b;font-size:11px}#stats .cell{font-size:10.5px;font-weight:700}#stats .big{fill:#ffda8b;font-size:30px;font-weight:700}#stats .note{margin:8px 0 0;color:#a8acd0;font-size:.88rem}#stats .note.foot{text-align:center}#stats .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}#stats .kpi{background:#ffffff0d;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:2px}#stats .kpi b{font-size:1.4rem;color:#fff}#stats .kpi span{font-size:.85rem;color:#e4e3ed}#stats .kpi small{color:#a8acd0}#stats .facts{margin:12px 0 0;padding-left:18px}#stats .facts li{margin:6px 0}#stats .seg,#stats .chips,#stats .jump{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}#stats .seg span{color:#a8acd0;font-size:.88rem;margin-right:4px}#stats .jump{position:sticky;top:-12px;z-index:2;background:#14172fee;padding:8px 0;margin:-12px 0 8px}#stats .seg button,#stats .chips button,#stats .jump button{border:1px solid #a2aae066;background:#ffffff0d;color:#e4e3ed;border-radius:999px;padding:6px 12px;font-size:.88rem}#stats .seg button.on,#stats .chips button.on{background:#ffda8b;color:#1b1d3a;border-color:#ffda8b;font-weight:700}#stats .nums{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#stats .nums span{background:#ffffff14;border-radius:8px;padding:3px 8px;font-variant-numeric:tabular-nums}#stats .donut{display:flex;flex-wrap:wrap;gap:14px;align-items:center}#stats .donut svg{width:180px;height:180px;flex:none}#stats .donut ul{list-style:none;margin:0;padding:0;flex:1;min-width:160px}#stats .donut li{margin:4px 0}#stats .donut i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px;vertical-align:-1px}#stats .hb>div{display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;gap:8px;align-items:center;margin:6px 0;font-size:.9rem}#stats .hb em{display:block;background:#ffffff12;border-radius:6px;height:14px;overflow:hidden}#stats .hb em i{display:block;height:100%;background:linear-gradient(90deg,#8186b2,#ffda8b)}#stats .tbl{overflow:auto}#stats table{width:100%;border-collapse:collapse;font-size:.92rem}#stats th,#stats td{text-align:left;padding:7px 6px;border-bottom:1px solid #ffffff18}#stats th{color:#a2aae0;font-weight:600}#stats tr.own td{color:#ffda8b}#stats .sx-empty{padding:24px;text-align:center;color:#a8acd0}`;
 
 function paint() { const b = document.getElementById('stats-body'); if (!b) return; const y = b.scrollTop; b.innerHTML = build(); b.scrollTop = y }
 function openStats() { const o = document.getElementById('stats'); st.open = true; o.classList.add('show'); document.body.style.overflow = 'hidden'; paint(); document.getElementById('stats-close').focus() }
