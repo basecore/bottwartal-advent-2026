@@ -101,13 +101,13 @@ function heat(rows, pub, w, nb, ownBins) {
   const mix = (a, b, t) => a.map((x, i) => Math.round(x + (b[i] - x) * t));
   const c0 = [38, 42, 82], c1 = [255, 218, 139];
   let g = '';
-  for (let i = 0; i < nb; i++) { const lx = m.l + i * cw + cw / 2; g += `<text x="${lx}" y="${m.t - 6}" transform="rotate(-50 ${lx} ${m.t - 6})" class="ax">${i * w + 1}</text>`; if (ownBins.includes(i)) g += `<rect x="${m.l + i * cw}" y="${m.t - 2}" width="${cw}" height="${pub.length * rh + 4}" fill="none" stroke="${C.gold}" stroke-width="1.5" stroke-dasharray="3 3" rx="3"/>` }
+  for (let i = 0; i < nb; i++) { const lx = m.l + i * cw + cw / 2; if (i % evr(nb) === 0) g += `<text x="${lx}" y="${m.t - 6}" transform="rotate(-50 ${lx} ${m.t - 6})" class="ax">${i * w + 1}</text>`; if (ownBins.includes(i)) g += `<rect x="${m.l + i * cw}" y="${m.t - 2}" width="${cw}" height="${pub.length * rh + 4}" fill="none" stroke="${C.gold}" stroke-width="1.5" stroke-dasharray="3 3" rx="3"/>` }
   pub.forEach((d, ri) => {
     g += `<text x="${m.l - 6}" y="${m.t + ri * rh + 15}" text-anchor="end" class="ax">${d}.</text>`;
     grid[ri].forEach((v, i) => {
       const col = mix(c0, c1, v / max);
-      g += `<rect x="${m.l + i * cw + 1}" y="${m.t + ri * rh + 1}" width="${cw - 2}" height="${rh - 2}" rx="3" fill="rgb(${col})"><title>${d}. Dez · ${i * w + 1}–${(i + 1) * w}: ${v}</title></rect>`;
-      if (v > 0) g += `<text x="${m.l + i * cw + cw / 2}" y="${m.t + ri * rh + 15}" text-anchor="middle" class="cell" fill="${v / max > .55 ? '#1b1d3a' : '#fff'}">${v}</text>`;
+      g += `<rect x="${m.l + i * cw + 1}" y="${m.t + ri * rh + 1}" width="${Math.max(1, cw - 2)}" height="${rh - 2}" rx="3" fill="rgb(${col})">${v > 0 ? `<title>${d}. Dez · ${i * w + 1}–${(i + 1) * w}: ${v}</title>` : ''}</rect>`;
+      if (v > 0 && cw >= 16) g += `<text x="${m.l + i * cw + cw / 2}" y="${m.t + ri * rh + 15}" text-anchor="middle" class="cell" fill="${v / max > .55 ? '#1b1d3a' : '#fff'}">${v}</text>`;
     });
   });
   return svgWrap(h, g, 'Heatmap: Gewinne je Tag und Nummernkreis');
@@ -146,8 +146,9 @@ function hbars(items, fmt) {
   return '<div class="hb">' + items.map(i => `<div><span>${esc(i.l)}</span><em><i style="width:${i.v / max * 100}%"></i></em><b>${fmt ? fmt(i.v) : i.v}</b></div>`).join('') + '</div>';
 }
 
-const eurF = v => Number(v).toLocaleString('de-DE', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' €';
-const eAx = v => nf(v, 0) + ' €';
+const eurF = v => Number(v).toLocaleString('de-DE', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' \u20ac';
+const eAx = v => nf(v, 0) + ' \u20ac';
+const evr = nb => nb > 60 ? 4 : nb > 12 ? 2 : 1;
 const pad4 = n => String(n).padStart(4, '0');
 const kpiBox = (v, l, s) => `<div class="kpi"><b>${v}</b><span>${l}</span>${s ? `<small>${s}</small>` : ''}</div>`;
 
@@ -162,7 +163,7 @@ function scatterVal(val, w, ownBins, top) {
   ownBins.forEach(i => g += `<rect x="${X(i * w + 1)}" y="${m.t}" width="${iw * w / NMAX}" height="${ih}" fill="${C.gold}" opacity=".16"/>`);
   [0, 10, 25, 50, 100, 250, 500, 1000, 2000].filter(t => t <= top).forEach(t => g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="${C.grid}"/><text x="${m.l - 6}" y="${Y(t) + 4}" text-anchor="end" class="ax">${eAx(t)}</text>`);
   for (let v = 0; v <= NMAX; v += 1000) g += `<line x1="${X(Math.max(1, v))}" x2="${X(Math.max(1, v))}" y1="${m.t}" y2="${m.t + ih}" stroke="${C.grid}"/><text x="${X(Math.max(1, v))}" y="${h - 10}" text-anchor="middle" class="ax">${v}</text>`;
-  val.forEach(r => g += `<circle cx="${X(r.n)}" cy="${Y(r.eur)}" r="4" fill="hsl(${200 + r.d * 6} 80% 72%)" fill-opacity=".85" stroke="#1b1d3a" stroke-width=".8"><title>${r.d}. Dez · Los ${pad4(r.n)} · ${eurF(r.eur)} · ${esc(r.prize)}</title></circle>`);
+  val.forEach(r => g += `<circle cx="${X(r.n)}" cy="${Y(r.eur)}" r="4" fill="hsl(${200 + r.d * 6} 80% 72%)" fill-opacity=".85" stroke="#1b1d3a" stroke-width=".8"><title>${r.d}. Dez \u00b7 Los ${pad4(r.n)} \u00b7 ${eurF(r.eur)} \u00b7 ${esc(r.prize)}</title></circle>`);
   return svgWrap(h, g, 'Streudiagramm: Wert der Gewinne je Losnummer');
 }
 
@@ -170,48 +171,83 @@ function valueSection(c) {
   const { rows, pub, N, nb, w, bin, lab, ownBins, prTop, pr } = c;
   const val = rows.filter(r => r.eur != null), paid = val.filter(r => r.eur > 0);
   let h = '<section id="sx-f" class="sc"><h3>Preise und Werte</h3>';
-  if (!paid.length) return { html: h + hbars(prTop) + `<p class="note">${pr.length} verschiedene Preisbezeichnungen in ${N} Gewinnen. Geldwerte sind noch nicht verfügbar.</p></section>`, hasVal: false };
+  if (!paid.length) return { html: h + hbars(prTop) + `<p class="note">${pr.length} verschiedene Preisbezeichnungen in ${N} Gewinnen. Geldwerte sind noch nicht verf\u00fcgbar.</p></section>`, hasVal: false };
   const vs = val.map(r => r.eur), total = sum(vs), avgV = mean(vs), medV = median(vs), zero = val.length - paid.length;
   const desc = [...paid].sort((a, b) => b.eur - a.eur || a.d - b.d || a.n - b.n), asc = [...paid].sort((a, b) => a.eur - b.eur || a.d - b.d || a.n - b.n);
   const mx = desc[0], mn = asc[0], tieMax = paid.filter(r => r.eur === mx.eur).length - 1, tieMin = paid.filter(r => r.eur === mn.eur).length - 1;
   const dv = pub.map(d => { const v = val.filter(r => r.d === d).map(r => r.eur); return { d, cnt: v.length, sum: sum(v), avg: mean(v), min: v.length ? Math.min(...v) : 0, max: v.length ? Math.max(...v) : 0, med: median(v), mean: mean(v) } });
   const dayHi = [...dv].sort((a, b) => b.sum - a.sum || a.d - b.d)[0], dayLo = [...dv].sort((a, b) => a.sum - b.sum || a.d - b.d)[0];
   const avgDay = mean(dv.map(x => x.sum)), proj = avgDay * DAYS, perTicket = total / NMAX;
-  const cov = val.length < N ? ` Für ${N - val.length} von ${N} Gewinnen liegt kein erkennbarer Betrag vor.` : '';
-  h += `<div class="kpis">${kpiBox(eurF(total), 'Gesamtwert bisher', pub.length + ' von ' + DAYS + ' Tagen')}${kpiBox(eurF(avgDay), 'Ø Wert pro Tag', 'Hochrechnung bis 24.12.: ≈ ' + eurF(Math.round(proj)))}${kpiBox(eurF(avgV), 'Ø Wert je Gewinn', 'Median ' + eurF(medV))}${kpiBox(eurF(perTicket), 'Wert pro Los im Topf', 'Gesamtwert / 6.000 Lose')}${kpiBox(eurF(mx.eur), 'Teuerster Gewinn', esc(mx.prize) + ' · Los ' + pad4(mx.n) + ' · ' + mx.d + '. Dez' + (tieMax ? ' (+' + tieMax + ' weitere mit gleichem Wert)' : ''))}${kpiBox(eurF(mn.eur), 'Günstigster Gewinn', esc(mn.prize) + ' · Los ' + pad4(mn.n) + ' · ' + mn.d + '. Dez' + (tieMin ? ' (+' + tieMin + ' weitere mit gleichem Wert)' : ''))}${kpiBox(eurF(dayHi.sum), 'Teuerster Tag', dayHi.d + '. Dezember · ' + dayHi.cnt + ' Gewinne')}${kpiBox(eurF(dayLo.sum), 'Günstigster Tag', dayLo.d + '. Dezember · ' + dayLo.cnt + ' Gewinne')}${zero ? kpiBox(zero, 'Preise ohne Geldwert', '0-€-Betrag, z. B. Führungen') : ''}</div>`;
-  h += `<p class="note">Die Beträge stammen aus der Spalte „Betrag“ der offiziellen Gewinnliste.${zero ? ' Der günstigste Gewinn zählt nur Preise mit Geldwert.' : ''}${cov}</p>`;
-  h += `<h4>Die 5 teuersten Gewinne</h4>${listTable(desc.slice(0, 5))}<h4>Die 5 günstigsten Gewinne</h4>${listTable(asc.slice(0, 5))}`;
+  const cov = val.length < N ? ` F\u00fcr ${N - val.length} von ${N} Gewinnen liegt kein erkennbarer Betrag vor.` : '';
+  h += `<div class="kpis">${kpiBox(eurF(total), 'Gesamtwert bisher', pub.length + ' von ' + DAYS + ' Tagen')}${kpiBox(eurF(avgDay), '\u00d8 Wert pro Tag', 'Hochrechnung bis 24.12.: \u2248 ' + eurF(Math.round(proj)))}${kpiBox(eurF(avgV), '\u00d8 Wert je Gewinn', 'Median ' + eurF(medV))}${kpiBox(eurF(perTicket), 'Wert pro Los im Topf', 'Gesamtwert / 6.000 Lose')}${kpiBox(eurF(mx.eur), 'Teuerster Gewinn', esc(mx.prize) + ' \u00b7 Los ' + pad4(mx.n) + ' \u00b7 ' + mx.d + '. Dez' + (tieMax ? ' (+' + tieMax + ' weitere mit gleichem Wert)' : ''))}${kpiBox(eurF(mn.eur), 'G\u00fcnstigster Gewinn', esc(mn.prize) + ' \u00b7 Los ' + pad4(mn.n) + ' \u00b7 ' + mn.d + '. Dez' + (tieMin ? ' (+' + tieMin + ' weitere mit gleichem Wert)' : ''))}${kpiBox(eurF(dayHi.sum), 'Teuerster Tag', dayHi.d + '. Dezember \u00b7 ' + dayHi.cnt + ' Gewinne')}${kpiBox(eurF(dayLo.sum), 'G\u00fcnstigster Tag', dayLo.d + '. Dezember \u00b7 ' + dayLo.cnt + ' Gewinne')}${zero ? kpiBox(zero, 'Preise ohne Geldwert', '0-\u20ac-Betrag, z. B. F\u00fchrungen') : ''}</div>`;
+  h += `<p class="note">Die Betr\u00e4ge stammen aus der Spalte \u201eBetrag\u201c der offiziellen Gewinnliste.${zero ? ' Der g\u00fcnstigste Gewinn z\u00e4hlt nur Preise mit Geldwert.' : ''}${cov}</p>`;
+  h += `<h4>Die 5 teuersten Gewinne</h4>${listTable(desc.slice(0, 5))}<h4>Die 5 g\u00fcnstigsten Gewinne</h4>${listTable(asc.slice(0, 5))}`;
   const cls = v => v === 0 ? 0 : v <= 20 ? 1 : v <= 30 ? 2 : v <= 50 ? 3 : v <= 100 ? 4 : v <= 200 ? 5 : 6;
   const clsN = Array(7).fill(0); val.forEach(r => clsN[cls(r.eur)]++);
-  h += `<h4>Verteilung der Gewinnwerte</h4>${bars({ vals: clsN, labels: ['0 €', 'bis 20 €', '21–30 €', '31–50 €', '51–100 €', '101–200 €', 'über 200 €'], rot: true, colors: ['#8186b2', '#a2aae0', '#8fd9b6', '#e5be59', '#ffda8b', '#ff9a8a', '#c9a6ff'], aria: 'Anzahl der Gewinne je Wertklasse' })}`;
-  h += `<h4>Gesamtwert pro Tag</h4>${bars({ vals: dv.map(x => x.sum), labels: dv.map(x => x.d + '.'), exp: avgDay, expLabel: 'Ø', ml: 58, fmt: eAx, rot: false, color: C.mint, aria: 'Gesamtwert der Gewinne pro Tag' })}`;
+  h += `<h4>Verteilung der Gewinnwerte</h4>${bars({ vals: clsN, labels: ['0 \u20ac', 'bis 20 \u20ac', '21\u201330 \u20ac', '31\u201350 \u20ac', '51\u2013100 \u20ac', '101\u2013200 \u20ac', '\u00fcber 200 \u20ac'], rot: true, colors: ['#8186b2', '#a2aae0', '#8fd9b6', '#e5be59', '#ffda8b', '#ff9a8a', '#c9a6ff'], aria: 'Anzahl der Gewinne je Wertklasse' })}`;
+  h += `<h4>Gesamtwert pro Tag</h4>${bars({ vals: dv.map(x => x.sum), labels: dv.map(x => x.d + '.'), exp: avgDay, expLabel: '\u00d8', ml: 58, fmt: eAx, rot: false, color: C.mint, aria: 'Gesamtwert der Gewinne pro Tag' })}`;
   let acc = 0; const cumV = dv.map(x => acc += x.sum);
   h += `<h4>Gesamtwert kumuliert</h4>${lineChart({ xs: pub, ys: cumV, ml: 62, fmt: eAx, aria: 'Kumulierter Gesamtwert' })}`;
-  h += `<h4>Ø Wert je Gewinn pro Tag</h4>${bars({ vals: dv.map(x => x.avg), labels: dv.map(x => x.d + '.'), exp: avgV, expLabel: 'Ø gesamt', ml: 52, fmt: eAx, rot: false, color: C.blue, aria: 'Durchschnittlicher Gewinnwert pro Tag' })}`;
+  h += `<h4>\u00d8 Wert je Gewinn pro Tag</h4>${bars({ vals: dv.map(x => x.avg), labels: dv.map(x => x.d + '.'), exp: avgV, expLabel: '\u00d8 gesamt', ml: 52, fmt: eAx, rot: false, color: C.blue, aria: 'Durchschnittlicher Gewinnwert pro Tag' })}`;
   const sc2 = scale(mx.eur);
-  h += `<h4>Spannweite der Gewinnwerte je Tag</h4>${rangeChart(dv.filter(x => x.cnt), { top: sc2.top, step: sc2.s, exp: avgV, expLabel: 'Ø ' + eurF(avgV), fmt: eAx, ml: 58, aria: 'Kleinster bis größter Gewinnwert, Median und Mittelwert pro Tag' })}<p class="note">Blauer Balken: günstigster bis teuerster Gewinn des Tages. Weißer Strich: Median. Goldener Punkt: Mittelwert.</p>`;
+  h += `<h4>Spannweite der Gewinnwerte je Tag</h4>${rangeChart(dv.filter(x => x.cnt), { top: sc2.top, step: sc2.s, exp: avgV, expLabel: '\u00d8 ' + eurF(avgV), fmt: eAx, ml: 58, aria: 'Kleinster bis gr\u00f6\u00dfter Gewinnwert, Median und Mittelwert pro Tag' })}<p class="note">Blauer Balken: g\u00fcnstigster bis teuerster Gewinn des Tages. Wei\u00dfer Strich: Median. Goldener Punkt: Mittelwert.</p>`;
   const wdS = Array(7).fill(0), wdD = Array(7).fill(0); dv.forEach(x => { wdS[wday(x.d)] += x.sum; wdD[wday(x.d)]++ });
-  h += `<h4>Ø Tageswert je Wochentag</h4>${bars({ vals: [1, 2, 3, 4, 5, 6, 0].map(i => wdD[i] ? wdS[i] / wdD[i] : 0), labels: [1, 2, 3, 4, 5, 6, 0].map(i => WD[i]), exp: avgDay, expLabel: 'Ø', ml: 58, fmt: eAx, rot: false, colors: [1, 2, 3, 4, 5, 6, 0].map(i => i === 6 || i === 0 ? C.gold : C.ice), aria: 'Durchschnittlicher Tageswert je Wochentag' })}`;
+  h += `<h4>\u00d8 Tageswert je Wochentag</h4>${bars({ vals: [1, 2, 3, 4, 5, 6, 0].map(i => wdD[i] ? wdS[i] / wdD[i] : 0), labels: [1, 2, 3, 4, 5, 6, 0].map(i => WD[i]), exp: avgDay, expLabel: '\u00d8', ml: 58, fmt: eAx, rot: false, colors: [1, 2, 3, 4, 5, 6, 0].map(i => i === 6 || i === 0 ? C.gold : C.ice), aria: 'Durchschnittlicher Tageswert je Wochentag' })}`;
   const bs = Array.from({ length: nb }, (_, i) => { const a = val.filter(r => bin(r.n) === i).map(r => r.eur); return { i, cnt: a.length, sum: sum(a), avg: a.length ? mean(a) : 0, max: a.length ? Math.max(...a) : 0, min: a.length ? Math.min(...a) : 0 } });
   const ne = bs.filter(b => b.cnt > 0);
   const pick = (arr, key, dir) => { const best = (dir > 0 ? Math.max : Math.min)(...arr.map(b => b[key])); return arr.filter(b => b[key] === best) };
   const nm = arr => arr.slice(0, 3).map(b => lab(b.i)).join(', ') + (arr.length > 3 ? ' u. a.' : '');
   const fHi = pick(bs, 'sum', 1), aHi = pick(ne, 'avg', 1), mHi = pick(ne, 'max', 1), fLo = pick(ne, 'sum', -1), aLo = pick(ne, 'avg', -1), mLo = pick(ne, 'min', -1);
-  h += `<h4>Welcher Nummernkreis hat die teuersten und günstigsten Gewinne?</h4><ul class="facts"><li>Höchster Gesamtwert: <b>${nm(fHi)}</b> mit ${eurF(fHi[0].sum)} (${fHi[0].cnt} Gewinne).</li><li>Höchster Ø Wert je Gewinn: <b>${nm(aHi)}</b> mit ${eurF(aHi[0].avg)}.</li><li>Teuerster Einzelgewinn: <b>${nm(mHi)}</b> mit ${eurF(mHi[0].max)}.</li><li>Niedrigster Gesamtwert (mit Gewinnen): <b>${nm(fLo)}</b> mit ${eurF(fLo[0].sum)}.</li><li>Niedrigster Ø Wert je Gewinn: <b>${nm(aLo)}</b> mit ${eurF(aLo[0].avg)}.</li><li>Günstigster Einzelgewinn: <b>${nm(mLo)}</b> mit ${eurF(mLo[0].min)}.</li>${ne.length < nb ? `<li>Ohne Gewinn bisher: ${nb - ne.length} von ${nb} Nummernkreisen.</li>` : ''}</ul>`;
-  const lbl = Array.from({ length: nb }, (_, i) => lab(i)), every = nb > 12 ? 2 : 1;
+  h += `<h4>Welcher Nummernkreis hat die teuersten und g\u00fcnstigsten Gewinne?</h4><ul class="facts"><li>H\u00f6chster Gesamtwert: <b>${nm(fHi)}</b> mit ${eurF(fHi[0].sum)} (${fHi[0].cnt} Gewinne).</li><li>H\u00f6chster \u00d8 Wert je Gewinn: <b>${nm(aHi)}</b> mit ${eurF(aHi[0].avg)}.</li><li>Teuerster Einzelgewinn: <b>${nm(mHi)}</b> mit ${eurF(mHi[0].max)}.</li><li>Niedrigster Gesamtwert (mit Gewinnen): <b>${nm(fLo)}</b> mit ${eurF(fLo[0].sum)}.</li><li>Niedrigster \u00d8 Wert je Gewinn: <b>${nm(aLo)}</b> mit ${eurF(aLo[0].avg)}.</li><li>G\u00fcnstigster Einzelgewinn: <b>${nm(mLo)}</b> mit ${eurF(mLo[0].min)}.</li>${ne.length < nb ? `<li>Ohne Gewinn bisher: ${nb - ne.length} von ${nb} Nummernkreisen.</li>` : ''}</ul>`;
+  const lbl = Array.from({ length: nb }, (_, i) => lab(i)), every = evr(nb);
   h += `<h4>Gesamtwert je Nummernkreis</h4>${bars({ vals: bs.map(b => b.sum), labels: lbl, hi: ownBins, rot: true, every, ml: 58, fmt: eAx, color: C.mint, aria: 'Gesamtwert der Gewinne je Nummernkreis' })}`;
-  h += `<h4>Ø Wert je Gewinn und Nummernkreis</h4>${bars({ vals: bs.map(b => b.avg), labels: lbl, hi: ownBins, rot: true, every, ml: 58, fmt: eAx, exp: avgV, expLabel: 'Ø gesamt', color: C.warm, aria: 'Durchschnittlicher Gewinnwert je Nummernkreis' })}`;
-  h += `<h4>Jeder Gewinn nach Losnummer und Wert</h4>${scatterVal(val, w, ownBins, mx.eur)}<p class="note">Ein Punkt ist ein Gewinn: waagerecht die Losnummer, senkrecht der Wert (Wurzelskala, damit auch kleine Beträge sichtbar bleiben). Tippen zeigt Preis und Wert.</p>`;
-  h += `<div class="tbl"><table><thead><tr><th>Kreis</th><th>Gewinne</th><th>Summe</th><th>Ø</th><th>Teuerster</th><th>Günstigster</th></tr></thead><tbody>${bs.map(b => `<tr class="${ownBins.includes(b.i) ? 'own' : ''}"><td>${lab(b.i)}</td><td>${b.cnt}</td><td>${b.cnt ? eurF(b.sum) : '–'}</td><td>${b.cnt ? eurF(b.avg) : '–'}</td><td>${b.cnt ? eurF(b.max) : '–'}</td><td>${b.cnt ? eurF(b.min) : '–'}</td></tr>`).join('')}</tbody></table></div><p class="note">Gold: Nummernkreise deiner eingetragenen Lose. Die Klassenbreite stellst du oben bei den Nummernkreisen ein.</p>`;
+  h += `<h4>\u00d8 Wert je Gewinn und Nummernkreis</h4>${bars({ vals: bs.map(b => b.avg), labels: lbl, hi: ownBins, rot: true, every, ml: 58, fmt: eAx, exp: avgV, expLabel: '\u00d8 gesamt', color: C.warm, aria: 'Durchschnittlicher Gewinnwert je Nummernkreis' })}`;
+  h += `<h4>Jeder Gewinn nach Losnummer und Wert</h4>${scatterVal(val, w, ownBins, mx.eur)}<p class="note">Ein Punkt ist ein Gewinn: waagerecht die Losnummer, senkrecht der Wert (Wurzelskala, damit auch kleine Betr\u00e4ge sichtbar bleiben). Tippen zeigt Preis und Wert.</p>`;
+  h += `<div class="tbl"><table><thead><tr><th>Kreis</th><th>Gewinne</th><th>Summe</th><th>\u00d8</th><th>Teuerster</th><th>G\u00fcnstigster</th></tr></thead><tbody>${bs.filter(b => nb <= 24 || b.cnt > 0 || ownBins.includes(b.i)).map(b => `<tr class="${ownBins.includes(b.i) ? 'own' : ''}"><td>${lab(b.i)}</td><td>${b.cnt}</td><td>${b.cnt ? eurF(b.sum) : '\u2013'}</td><td>${b.cnt ? eurF(b.avg) : '\u2013'}</td><td>${b.cnt ? eurF(b.max) : '\u2013'}</td><td>${b.cnt ? eurF(b.min) : '\u2013'}</td></tr>`).join('')}</tbody></table></div><p class="note">Gold: Nummernkreise deiner eingetragenen Lose. Die Klassenbreite stellst du oben bei den Nummernkreisen ein.</p>`;
   const grp = {}; val.forEach(r => { const k = r.prize || 'ohne Angabe'; const g = grp[k] || (grp[k] = { k, cnt: 0, sum: 0, min: Infinity, max: 0 }); g.cnt++; g.sum += r.eur; g.min = Math.min(g.min, r.eur); g.max = Math.max(g.max, r.eur) });
   const gl = Object.values(grp).sort((a, b) => b.sum - a.sum);
   h += `<h4>Wertvollste Preisarten (Summe)</h4>${hbars(gl.slice(0, 8).map(g => ({ l: g.k, v: g.sum })), eurF)}`;
-  h += `<h4>Häufigste Preisarten (Anzahl)</h4>${hbars(prTop)}<p class="note">${pr.length} verschiedene Preisbezeichnungen in ${N} Gewinnen.</p>`;
-  h += `<div class="tbl"><table><thead><tr><th>Preisart</th><th>Anzahl</th><th>Einzelwert</th><th>Summe</th><th>Anteil</th></tr></thead><tbody>${gl.slice(0, 10).map(g => `<tr><td>${esc(g.k)}</td><td>${g.cnt}</td><td>${g.min === g.max ? eurF(g.min) : eurF(g.min) + '–' + eurF(g.max)}</td><td>${eurF(g.sum)}</td><td>${pct(g.sum / total)}</td></tr>`).join('')}</tbody></table></div>`;
+  h += `<h4>H\u00e4ufigste Preisarten (Anzahl)</h4>${hbars(prTop)}<p class="note">${pr.length} verschiedene Preisbezeichnungen in ${N} Gewinnen.</p>`;
+  h += `<div class="tbl"><table><thead><tr><th>Preisart</th><th>Anzahl</th><th>Einzelwert</th><th>Summe</th><th>Anteil</th></tr></thead><tbody>${gl.slice(0, 10).map(g => `<tr><td>${esc(g.k)}</td><td>${g.cnt}</td><td>${g.min === g.max ? eurF(g.min) : eurF(g.min) + '\u2013' + eurF(g.max)}</td><td>${eurF(g.sum)}</td><td>${pct(g.sum / total)}</td></tr>`).join('')}</tbody></table></div>`;
   const isG = r => /gutschein/i.test(r.prize), gv = val.filter(isG), ov = val.filter(r => !isG(r));
-  const rowG = (n, a) => `<tr><td>${n}</td><td>${a.length}</td><td>${eurF(sum(a.map(r => r.eur)))}</td><td>${a.length ? eurF(mean(a.map(r => r.eur))) : '–'}</td></tr>`;
-  h += `<h4>Gutscheine und andere Preise</h4><div class="tbl"><table><thead><tr><th>Art</th><th>Anzahl</th><th>Summe</th><th>Ø</th></tr></thead><tbody>${rowG('Gutscheine', gv)}${rowG('Sachpreise und sonstige', ov)}</tbody></table></div>`;
+  const rowG = (n, a) => `<tr><td>${n}</td><td>${a.length}</td><td>${eurF(sum(a.map(r => r.eur)))}</td><td>${a.length ? eurF(mean(a.map(r => r.eur))) : '\u2013'}</td></tr>`;
+  h += `<h4>Gutscheine und andere Preise</h4><div class="tbl"><table><thead><tr><th>Art</th><th>Anzahl</th><th>Summe</th><th>\u00d8</th></tr></thead><tbody>${rowG('Gutscheine', gv)}${rowG('Sachpreise und sonstige', ov)}</tbody></table></div>`;
   return { html: h + '</section>', hasVal: true, bs, avgV, total };
+}
+
+function heatPrize(rows, pub, types) {
+  const m = { l: 150, r: 10, t: 24, b: 8 }, rh = 22, h = m.t + types.length * rh + m.b, iw = W - m.l - m.r, cw = iw / pub.length;
+  const grid = types.map(t => pub.map(d => rows.filter(r => r.d === d && (r.prize || 'ohne Angabe') === t).length));
+  const max = Math.max(1, ...grid.flat());
+  const mix = (a, b, t) => a.map((x, i) => Math.round(x + (b[i] - x) * t));
+  const c0 = [38, 42, 82], c1 = [255, 218, 139];
+  let g = pub.map((d, i) => `<text x="${m.l + i * cw + cw / 2}" y="${m.t - 8}" text-anchor="middle" class="ax">${d}</text>`).join('');
+  types.forEach((t, ri) => {
+    const nm = t.length > 24 ? t.slice(0, 23) + '\u2026' : t;
+    g += `<text x="${m.l - 6}" y="${m.t + ri * rh + 15}" text-anchor="end" class="ax"><title>${esc(t)}</title>${esc(nm)}</text>`;
+    grid[ri].forEach((v, i) => {
+      g += `<rect x="${m.l + i * cw + 1}" y="${m.t + ri * rh + 1}" width="${Math.max(1, cw - 2)}" height="${rh - 2}" rx="3" fill="rgb(${mix(c0, c1, v / max)})"><title>${esc(t)} \u00b7 ${pub[i]}. Dez: ${v}</title></rect>`;
+      if (v > 0 && cw >= 14) g += `<text x="${m.l + i * cw + cw / 2}" y="${m.t + ri * rh + 15}" text-anchor="middle" class="cell" fill="${v / max > .55 ? '#1b1d3a' : '#fff'}">${v}</text>`;
+    });
+  });
+  return svgWrap(h, g, 'Heatmap: Preisarten je Tag');
+}
+
+function dailyPrizes(rows, pub, perDay, pr) {
+  const per = pub.map(d => rows.filter(r => r.d === d)), c = per.map(a => a.length);
+  const mxC = Math.max(...c), mnC = Math.min(...c);
+  const dHi = pub.filter((d, i) => c[i] === mxC), dLo = pub.filter((d, i) => c[i] === mnC);
+  const freq = {}; c.forEach(v => freq[v] = (freq[v] || 0) + 1);
+  const modeV = Object.entries(freq).sort((a, b) => b[1] - a[1] || a[0] - b[0])[0];
+  const dl = arr => arr.slice(0, 4).map(d => d + '.').join(', ') + (arr.length > 4 ? ' u. a.' : '') + ' Dez';
+  let h = `<h4>Anzahl der Preise pro Tag</h4><div class="kpis">${kpiBox(mxC, 'meiste Preise an einem Tag', dl(dHi))}${kpiBox(mnC, 'wenigste Preise an einem Tag', dl(dLo))}${kpiBox(nf(perDay), '\u00d8 Preise pro Tag', 'Median ' + nf(median(c), 1))}${kpiBox(modeV[0], 'h\u00e4ufigste Tagesanzahl', modeV[1] + ' von ' + pub.length + ' Tagen')}${kpiBox(nf(sd(c), 1), 'Streuung pro Tag', 'Standardabweichung')}</div>`;
+  const ks = []; for (let k = mnC; k <= mxC && ks.length < 40; k++) ks.push(k);
+  h += `<h4>Wie oft gab es wie viele Preise an einem Tag?</h4>${bars({ vals: ks.map(k => freq[k] || 0), labels: ks.map(String), rot: false, color: C.warm, aria: 'Verteilung der Anzahl der Preise pro Tag' })}<p class="note">Waagerecht die Anzahl der Preise an einem Tag, senkrecht die Zahl der Tage mit dieser Anzahl.</p>`;
+  const types = pr.slice(0, 10).map(e => e[0]);
+  h += `<h4>Welche Preise an welchem Tag?</h4>${heatPrize(rows, pub, types)}<p class="note">Die zehn h\u00e4ufigsten Preisarten, je Tag gez\u00e4hlt. Je heller, desto mehr davon an diesem Tag.</p>`;
+  const money = rows.some(r => r.eur != null);
+  h += `<div class="tbl"><table><thead><tr><th>Tag</th><th>Preise</th><th>Preisarten</th>${money ? '<th>Wert</th>' : ''}<th>H\u00e4ufigster Preis</th></tr></thead><tbody>${pub.map((d, i) => { const a = per[i], f = {}; a.forEach(r => { const k = r.prize || 'ohne Angabe'; f[k] = (f[k] || 0) + 1 }); const top = Object.entries(f).sort((x, y) => y[1] - x[1])[0]; return `<tr><td>${d}. Dez (${WD[wday(d)]})</td><td>${a.length}</td><td>${Object.keys(f).length}</td>${money ? `<td>${eurF(sum(a.filter(r => r.eur != null).map(r => r.eur)))}</td>` : ''}<td>${esc(top[0])} (${top[1]}\u00d7)</td></tr>` }).join('')}</tbody></table></div>`;
+  return h;
 }
 
 function build() {
@@ -256,17 +292,17 @@ function build() {
   let h = '';
   h += `<nav class="jump">${[['sx-a', 'Überblick'], ['sx-b', 'Nummernkreise'], ['sx-c', 'Tagesansicht'], ['sx-d', 'Verlauf'], ['sx-e', 'Ziffern'], ['sx-f', 'Preise & Werte'], ['sx-g', 'Meine Lose']].map(x => `<button type="button" data-jump="${x[0]}">${x[1]}</button>`).join('')}</nav>`;
   h += `<section id="sx-a" class="sc"><h3>Überblick</h3><div class="kpis">${kpi(pub.length + ' / ' + DAYS, 'Ziehungstage', 'mit veröffentlichten Gewinnen')}${kpi(N, 'Gewinne gesamt', '≈ ' + nf(perDay) + ' pro Tag')}${kpi(uniq.length, 'verschiedene Lose', pct(uniq.length / NMAX, 2) + ' aller 6.000')}${kpi(dups.length, 'mehrfach gezogen', dups.length ? 'z. B. ' + String(dups[0][0]).padStart(4, '0') + ' (' + dups[0][1] + '×)' : 'bisher keine Dopplung')}${kpi(nf(avg, 0), 'Ø Losnummer', 'Erwartung 3.000,5')}${kpi(nf(median(nums), 0), 'Median', 'Spanne ' + Math.min(...nums) + '–' + Math.max(...nums))}${hasMoney ? kpi(nf(sum(money.map(r => r.eur)), 0) + ' €', 'Gesamtwert', 'Ø ' + nf(mean(money.map(r => r.eur)), 0) + ' € je Gewinn') : ''}${kpi(pct(even / N, 0), 'gerade Nummern', 'Erwartung 50 %')}</div>`;
-  h += `<ul class="facts"><li>Am häufigsten gezogen: Nummernkreis <b>${top.map(lab).join(' und ')}</b> mit ${max} von ${N} Gewinnen (${pct(max / N)}). Erwartet wären ${nf(exp)}.</li><li>Am seltensten: <b>${low.slice(0, 3).map(lab).join(', ')}${low.length > 3 ? ' u. a.' : ''}</b> mit ${min} Gewinnen.</li><li>${verdict}${small}</li><li>Größte Lücke zwischen zwei gezogenen Losen: ${gapMax.g} (${String(gapMax.a).padStart(4, '0')} bis ${String(gapMax.b).padStart(4, '0')}). Kleinster Abstand: ${gapMin.g === Infinity ? '–' : gapMin.g}.</li></ul></section>`;
-  h += `<section id="sx-b" class="sc"><h3>Welcher Nummernkreis wird am häufigsten gezogen?</h3><div class="seg"><span>Klassenbreite</span>${[250, 500, 1000].map(segBtn).join('')}</div>`;
-  h += bars({ vals: counts, labels, exp, hi: ownBins, rot: true, every: nb > 12 ? 2 : 1, aria: 'Gewinne je Nummernkreis, gesamter Zeitraum' });
+  h += `<ul class="facts"><li>Am häufigsten gezogen: Nummernkreis <b>${top.slice(0, 3).map(lab).join(' und ')}${top.length > 3 ? ' u. a.' : ''}</b> mit ${max} von ${N} Gewinnen (${pct(max / N)}). Erwartet wären ${nf(exp)}.</li><li>${min === 0 ? `Noch ohne Gewinn: <b>${low.length} von ${nb}</b> Nummernkreisen.` : `Am seltensten: <b>${low.slice(0, 3).map(lab).join(', ')}${low.length > 3 ? ' u. a.' : ''}</b> mit ${min} Gewinnen.`}</li><li>${verdict}${small}</li><li>Größte Lücke zwischen zwei gezogenen Losen: ${gapMax.g} (${String(gapMax.a).padStart(4, '0')} bis ${String(gapMax.b).padStart(4, '0')}). Kleinster Abstand: ${gapMin.g === Infinity ? '–' : gapMin.g}.</li></ul></section>`;
+  h += `<section id="sx-b" class="sc"><h3>Welcher Nummernkreis wird am häufigsten gezogen?</h3><div class="seg"><span>Klassenbreite</span>${[50, 250, 500, 1000].map(segBtn).join('')}</div>`;
+  h += bars({ vals: counts, labels, exp, hi: ownBins, rot: true, every: evr(nb), aria: 'Gewinne je Nummernkreis, gesamter Zeitraum' });
   h += `<p class="note">Gold umrandet: Nummernkreise deiner eingetragenen Lose. Die gestrichelte Linie ist die Anzahl, die bei völlig gleichmäßiger Verteilung pro Kreis zu erwarten wäre.</p>`;
   h += `<h4>Statistischer Test (Chi-Quadrat)</h4><div class="kpis"><div class="kpi"><b>${nf(chi, 1)}</b><span>χ² bei ${df} Freiheitsgraden</span></div><div class="kpi"><b>${nf(p, 3)}</b><span>p-Wert</span><small>${p > .05 ? 'unauffällig' : 'auffällig'}</small></div><div class="kpi"><b>${nf(sd(counts), 1)}</b><span>Streuung der Klassen</span><small>Erwartung ≈ ${nf(Math.sqrt(exp * (1 - 1 / nb)), 1)}</small></div></div><p class="note">${verdict}${small}</p></section>`;
   h += `<section id="sx-c" class="sc"><h3>Tagesansicht</h3><div class="chips">${dayBtns}</div><p class="note">${day ? day + '. Dezember: ' + sel.length + ' Gewinne. ' + selInfo : 'Alle ' + N + ' Gewinne im Überblick. ' + selInfo}</p>`;
-  h += bars({ vals: selCounts, labels, hi: ownBins, rot: true, every: nb > 12 ? 2 : 1, color: C.blue, aria: 'Gewinne je Nummernkreis, ausgewählter Tag' });
+  h += bars({ vals: selCounts, labels, hi: ownBins, rot: true, every: evr(nb), color: C.blue, aria: 'Gewinne je Nummernkreis, ausgewählter Tag' });
   if (day) h += `<div class="nums">${sel.slice().sort((a, b) => a.n - b.n).map(r => `<span title="${esc(r.prize + (r.value ? ' · ' + r.value : ''))}">${String(r.n).padStart(4, '0')}</span>`).join('')}</div>`;
   h += `<h4>Heatmap: Tage und Nummernkreise</h4>${heat(rows, pub, w, nb, ownBins)}<p class="note">Je heller ein Feld, desto mehr Gewinne fielen an diesem Tag in den Nummernkreis.</p>`;
   h += `<h4>Jede gezogene Nummer auf einen Blick</h4>${scatter(rows, pub, w, nb, ownBins)}<p class="note">Ein Punkt ist ein Gewinn. Die Farbe wechselt mit dem Tag. Tippen zeigt Los und Preis.</p></section>`;
-  h += `<section id="sx-d" class="sc"><h3>Verlauf</h3><h4>Gewinne pro Tag</h4>${bars({ vals: dayStats.map(s => s.cnt), labels: dayStats.map(s => s.d + '.'), exp: perDay, expLabel: 'Ø', every: 1, rot: false, aria: 'Gewinne pro Tag' })}`;
+  h += `<section id="sx-d" class="sc"><h3>Verlauf</h3><h4>Gewinne pro Tag</h4>${bars({ vals: dayStats.map(s => s.cnt), labels: dayStats.map(s => s.d + '.'), exp: perDay, expLabel: 'Ø', every: 1, rot: false, aria: 'Gewinne pro Tag' })}${dailyPrizes(rows, pub, perDay, pr)}`;
   h += `<h4>Gewinne kumuliert</h4>${lineChart({ xs: pub, ys: cum, aria: 'Kumulierte Gewinne' })}`;
   h += `<h4>Spannweite der Losnummern je Tag</h4>${rangeChart(dayStats)}<p class="note">Blauer Balken: kleinste bis größte Nummer. Weißer Strich: Median. Goldener Punkt: Mittelwert.</p>`;
   h += `<h4>Gewinne je Wochentag (Ø pro Tag)</h4>${bars({ vals: wdOrder.map(i => wdDays[i] ? wdSum[i] / wdDays[i] : 0), labels: wdOrder.map(i => WD[i]), exp: perDay, expLabel: 'Ø', rot: false, colors: wdOrder.map(i => i === 6 || i === 0 ? C.gold : C.ice), aria: 'Durchschnittliche Gewinne je Wochentag' })}`;
@@ -313,5 +349,5 @@ function mount() {
   const base = render; render = function () { base(); if (st.open) paint() };
 }
 if (typeof document !== 'undefined' && document.querySelector && document.querySelector('footer')) mount();
-if (typeof window !== 'undefined') window.__statsBuild = build;
+if (typeof window !== 'undefined') window.__statsBuild = w => { if (w) st.w = w; return build() };
 })();
